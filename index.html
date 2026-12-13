@@ -516,7 +516,7 @@ async function askAccess(){const code=norm($('#joinCode')?.value);try{await db.d
 
 $('#addForm').onsubmit=async e=>{e.preventDefault();if(!db)return msg('#addMsg','Still connecting… try again.',1);
   const qty=Math.max(1,parseInt($('#aQty').value,10)||1);const it={code:nextCode(),title:$('#aTitle').value.trim(),platform:(()=>{const p=$$('.ap:checked').map(x=>x.value);return (p.length?p:['Vinted']).join(', ')})(),location:'',qty,sold:0,status:'stock',created:Date.now(),by:uid};
-  await saveItem(it);items.push(it);
+  await saveItem(it);if(!items.some(x=>x.code===it.code))items.push(it);
   if(admin){const m=$('#cMode').value,amt=+$('#aCost').value||0;let rec=null;
     if(m==='each'&&amt)rec=$('#cTot').checked&&qty>1?{cost:Math.round(amt/qty*100)/100,lotTotal:amt}:{cost:amt};
     else if(m==='free')rec={free:true};else if(m==='lot')rec=$('#lotPick').value?{lot:$('#lotPick').value}:{lotPending:true};
