@@ -91,6 +91,7 @@ textarea{min-height:110px}
 .sumt{width:100%;border-collapse:collapse;font-size:14px}.sumt td,.sumt th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.sumt td:first-child,.sumt th:first-child{text-align:left}.sumt tfoot td{font-weight:800}
 .roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 12px}
 #reader{display:none}
+.txt{font-size:11.5px}.txt td,.txt th{padding:6px 4px}.txt td:nth-last-child(4),.txt td:nth-last-child(5){white-space:normal;max-width:90px;overflow-wrap:break-word}.txt tbody tr:nth-child(even){background:var(--bg)}
 </style>
 <header class="bar"><h1>Pick<span>Pal</span></h1><div class="row" style="gap:10px"><p id="who">Connecting…</p><button id="outBtn" type="button" class="back" style="color:#cfcfc8;min-height:36px;padding:0" hidden>Sign Out</button></div></header>
 <main>
@@ -263,6 +264,14 @@ textarea{min-height:110px}
 <h2 style="font-size:20px;margin-top:20px">Your Lots</h2><p class="small">Change a lot's cost any time. It saves when you leave the box.</p><div id="lzList"></div>
 </section>
 
+<section class="view" id="tx">
+<button class="back" data-go="money">← Money</button>
+<h2>Transactions</h2><p class="sub">Every money movement, newest first.</p>
+<div class="row" style="margin-bottom:10px"><button class="btn" type="button" id="txEdit">Edit</button></div>
+<div id="txEd"></div>
+<div class="card" style="overflow-x:auto;padding:6px"><table class="sumt txt" id="txTable"></table></div>
+</section>
+
 <section class="view" id="money">
 <button class="back" data-go="home">← Dashboard</button>
 <h2>Money</h2><p class="sub">Only admins can see this page.</p>
@@ -316,7 +325,7 @@ const setShift=(id,on)=>db.doc('shifts/'+id).set({id,on,at:Date.now()}).catch(()
 let CUR='GBP';const gbp=n=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:CUR}).format(+n||0)}catch(e){return CUR+' '+(+n||0).toFixed(2)}};const sym=()=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:CUR}).formatToParts(0).find(p=>p.type==='currency').value}catch(e){return CUR}};
 const say=t=>{$('#who').textContent=t};
 
-function go(v){if(!admin&&!isOn())v='home';if(v==='pick'&&pkSkip.size)pkAsk=true;if(v!=='home'&&!can(v)&&!(admin&&(v==='team'||v==='money'||v==='setup'||v==='lots')))v='home';$$('.view').forEach(x=>x.classList.toggle('on',x.id===v));if(v==='pack')setTimeout(()=>$('#pcScan').focus(),50);window.scrollTo(0,0);render()}
+function go(v){if(!admin&&!isOn())v='home';if(v==='pick'&&pkSkip.size)pkAsk=true;if(v!=='home'&&!can(v)&&!(admin&&(v==='team'||v==='money'||v==='setup'||v==='lots'||v==='tx')))v='home';$$('.view').forEach(x=>x.classList.toggle('on',x.id===v));if(v==='pack')setTimeout(()=>$('#pcScan').focus(),50);window.scrollTo(0,0);render()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 
 function render(){
@@ -366,7 +375,7 @@ function render(){
   $('#pickNext').innerHTML=cur?'<div class="card" style="border:3px solid var(--y)"><span class="small">1. Go to</span><div style="margin:4px 0">'+(cur.it.location?'<span class="loc" style="font-size:30px">'+esc(cur.it.location)+'</span>':'<span class="loc none">No shelf saved. Check Stock List</span>')+'</div><p class="small" style="margin:0 0 10px">'+esc(descLoc(cur.it.location||''))+'</p><span class="small">2. Pick this item</span><div style="font-size:22px;font-weight:800;font-family:Archivo,sans-serif">'+esc(cur.it.title||cur.o.code)+'</div><p class="code" style="margin:2px 0 10px">'+esc(cur.o.code)+' · post by '+esc(cur.o.postBy)+'</p><span class="small">3. Scan the sticker below, then put it in your basket or trolley.</span><div class="row" style="margin-top:10px"><span class="small grow">'+(admin?nx.length+' left to pick':'')+'</span><button class="btn ghost" type="button" id="pkSkip">Skip For Now</button></div></div>':(pk.length?'<div class="card"><b>All picked ✓</b><p class="small" style="margin:4px 0 0">Take your basket or trolley to the packing table.</p></div>':'');
   const sk=$('#pkSkip');if(sk)sk.onclick=()=>{pkSkip.add(cur.o.id);if(nx.every(x=>pkSkip.has(x.o.id)))pkSkip.clear();render()}}
   renderPack();
-  if(admin){renderTeam();renderMoney();renderLots()}
+  if(admin){renderTeam();renderMoney();renderLots();renderTx()}
 }
 
 function renderLots(){
@@ -442,6 +451,40 @@ function sumPdf(){if(!window.jspdf)return;const {jsPDF}=window.jspdf,d=new jsPDF
   const T={spent:0,sales:0,sold:0,pin:0,pout:0};rows.slice().reverse().forEach(r=>{if(y>275){d.addPage();y=20;head()}T.spent+=r.spent;T.sales+=r.sales;T.sold+=r.sold;T.pin+=r.pin;T.pout+=r.pout;put([r.label,gbp(r.bf),gbp(r.pin),gbp(r.spent),gbp(r.sales),gbp(r.sales-r.spent),gbp(r.pout),gbp(r.cf),r.sold]);y+=7});
   d.line(15,y-4,195,y-4);y+=2;d.setFont('helvetica','bold');put(['Total','',gbp(T.pin),gbp(T.spent),gbp(T.sales),gbp(T.sales-T.spent),gbp(T.pout),gbp(rows.length?rows[0].cf:0),T.sold]);
   savePdf(d,'money-summary-by-'+nm.toLowerCase()+'-'+ymd(new Date())+'.pdf','#smMsg','.')}
+function buildTx(){const KN={in:'Capital Introduced',out:'Drawings',cost:'Expense',income:'Other Income'},tx=[];
+  Object.entries(fin).forEach(([k,v])=>{if(v.type==='move')tx.push({src:'mv',k,d:v.date||ymd(new Date(v.at)),t:KN[v.kind]||'Entry',n:v.note||'',a:(v.kind==='in'||v.kind==='income'?1:-1)*(+v.amount||0),at:v.at||0});else if(v.type==='lot')tx.push({src:'lot',k,d:v.date||ymd(new Date(v.at)),t:'Purchase (Lot)',n:(v.ref||'')+(v.vendor?' · '+v.vendor:''),a:-(+v.total||0),at:v.at||0})});
+  items.forEach(i=>{const f=fin[i.code]||{};if(f.cost)tx.push({src:'item',k:i.code,d:ymd(new Date(i.created)),t:'Purchase',n:i.code+' · '+i.title,a:-(f.cost*(Math.max(0,q(i))+(i.sold||0))),at:i.created||0})});
+  orders.forEach(o=>{const p=fin['o_'+o.id]?.price;if(p!=null)tx.push({src:'sale',k:o.id,d:ymd(new Date(o.created)),t:'Sale',n:o.code+' · '+((item(o.code)||{}).title||''),a:+p||0,at:o.created||0})});
+  tx.sort((x,y)=>x.d.localeCompare(y.d)||x.at-y.at);let b=0;tx.forEach(x=>{b+=x.a;x.b=b});return tx.reverse()}
+let txEditOn=false,txSel=null,txDel=false;
+function renderTx(){const tx=buildTx(),same=x=>txSel&&txSel.src===x.src&&txSel.k===x.k;
+  $('#txEdit').textContent=txEditOn?'Done':'Edit';$('#txEdit').className='btn'+(txEditOn?' y':'');
+  $('#txTable').innerHTML='<thead><tr>'+(txEditOn?'<th></th>':'')+'<th>Date</th><th style="text-align:left">Type</th><th style="text-align:left">Details</th><th>In</th><th>Out</th><th>Balance</th></tr></thead><tbody>'+(tx.length?tx.map((x,i)=>'<tr'+(txEditOn?' data-tx="'+i+'" style="cursor:pointer'+(same(x)?';background:var(--y);color:var(--k)':'')+'"':'')+'>'+(txEditOn?'<td>'+(same(x)?'●':'○')+'</td>':'')+'<td>'+esc(x.d.slice(8)+'/'+x.d.slice(5,7)+'/'+x.d.slice(2,4))+'</td><td style="text-align:left">'+esc(x.t)+'</td><td style="text-align:left">'+esc(x.n)+'</td><td style="color:var(--ok)">'+(x.a>0?gbp(x.a):'')+'</td><td style="color:var(--warn)">'+(x.a<0?gbp(-x.a):'')+'</td><td>'+gbp(x.b)+'</td></tr>').join(''):'<tr><td colspan="7" class="empty">No transactions yet.</td></tr>')+'</tbody>';
+  $$('[data-tx]').forEach(r=>r.onclick=()=>{const x=tx[+r.dataset.tx];txSel={src:x.src,k:x.k};txDel=false;renderTx();window.scrollTo(0,0)});
+  const ed=$('#txEd');if(!txEditOn){ed.innerHTML='';ed.dataset.key='';return}
+  const x=txSel?tx.find(same):null;if(!x){if(ed.dataset.key!=='none'){ed.innerHTML='<p class="small">Tap a line in the table to edit it.</p>';ed.dataset.key='none'}return}
+  const key=x.src+':'+x.k+':'+txDel;if(ed.dataset.key===key)return;ed.dataset.key=key;
+  const f=x.src==='sale'?(fin['o_'+x.k]||{}):(fin[x.k]||{});let h='<div class="card"><b>Edit: '+esc(x.t)+'</b><p class="small" style="margin:4px 0 0">'+esc(x.n)+'</p><div class="grid2">';
+  if(x.src==='mv')h+='<div><label for="eK">Type</label><select id="eK"><option value="in">Capital Introduced</option><option value="out">Drawings</option><option value="cost">Expense</option><option value="income">Other Income</option></select></div><div><label for="eA">Amount</label><input id="eA" inputmode="decimal"></div><div><label for="eD">Date</label><input id="eD" type="date"></div><div><label for="eN">Note</label><input id="eN"></div>';
+  else if(x.src==='lot')h+='<div><label for="eA">Lot Cost</label><input id="eA" inputmode="decimal"></div><div><label for="eD">Date</label><input id="eD" type="date"></div>';
+  else if(x.src==='item')h+='<div><label for="eA">Price Paid Each</label><input id="eA" inputmode="decimal"></div>';
+  else h+='<div><label for="eA">Sold For</label><input id="eA" inputmode="decimal"></div>';
+  h+='</div><div class="row" style="margin-top:12px"><button class="btn y" type="button" id="eSave">Save</button>'+(x.src==='lot'?'':'<button class="btn ghost" type="button" id="eDel">'+(txDel?'Tap Again To Confirm':x.src==='mv'?'Delete':x.src==='item'?'Remove Cost':'Remove Price')+'</button>')+'<button class="btn ghost" type="button" id="eX">Cancel</button></div>'+(x.src==='lot'?'<p class="small">To delete a lot, use Lot Costs.</p>':'')+'<div id="eMsg"></div></div>';
+  ed.innerHTML=h;
+  if(x.src==='mv'){$('#eK').value=f.kind||'in';$('#eA').value=f.amount??'';$('#eD').value=f.date||'';$('#eN').value=f.note||''}
+  else if(x.src==='lot'){$('#eA').value=f.total??'';$('#eD').value=f.date||''}
+  else if(x.src==='item')$('#eA').value=f.cost??'';else $('#eA').value=f.price??'';
+  const done=t=>{txSel=null;txDel=false;ed.dataset.key='';renderTx();msg('#txEd',t)};
+  $('#eX').onclick=()=>{txSel=null;txDel=false;ed.dataset.key='';renderTx()};
+  $('#eSave').onclick=async()=>{const a=+$('#eA').value;if(!(a>=0)||$('#eA').value.trim()==='')return msg('#eMsg','Type an amount.',1);
+    try{if(x.src==='mv')await db.doc('finance/'+x.k).set({...f,kind:$('#eK').value,amount:Math.round(a*100)/100,date:$('#eD').value||f.date,note:$('#eN').value.trim()});
+      else if(x.src==='lot')await db.doc('finance/'+x.k).set({...f,total:a,date:$('#eD').value||f.date});
+      else if(x.src==='item')await db.doc('finance/'+x.k).set({...f,cost:a});
+      else await db.doc('finance/o_'+x.k).set({...f,price:a});done('✓ Saved.')}catch(e){msg('#eMsg','Couldn\'t save. Try again.',1)}};
+  const dl2=$('#eDel');if(dl2)dl2.onclick=async()=>{if(!txDel){txDel=true;ed.dataset.key='';renderTx();return}
+    try{if(x.src==='mv')await db.doc('finance/'+x.k).delete();else if(x.src==='item'){const g={...f};delete g.cost;delete g.lotTotal;await db.doc('finance/'+x.k).set(g)}else await db.doc('finance/o_'+x.k).delete();done('✓ Removed.')}catch(e){msg('#eMsg','Couldn\'t remove. Try again.',1)}};
+}
+$('#txEdit').onclick=()=>{txEditOn=!txEditOn;txSel=null;txDel=false;$('#txEd').dataset.key='';renderTx()};
 function renderMoney(){
   let spent=0,sales=0,stockCost=0,soldCost=0,noCost=0,pend=0;const lots={};
   Object.entries(fin).forEach(([k,v])=>{if(v.type==='lot'){lots[k]={...v,items:0,sales:0};spent+=+v.total||0}});
@@ -455,12 +498,7 @@ function renderMoney(){
   const KN={in:'Capital Introduced',out:'Drawings',cost:'Expense',income:'Other Income'},keep={};['mvK','mvA','mvD','mvN','bkBal'].forEach(i=>{const e=$('#'+i);if(e)keep[i]=e.value});const keepMsg=$('#mvMsg')?$('#mvMsg').innerHTML:'';
   const mv='<h2 style="font-size:20px;margin-top:20px">Capital &amp; Expenses</h2><p class="small">Capital Introduced = your money in. Drawings = money you take out. Expenses = rent, postage, supplies.</p><div class="card"><div class="grid2"><div><label for="mvK">Type</label><select id="mvK"><option value="in">Capital Introduced</option><option value="out">Drawings</option><option value="cost">Expense</option><option value="income">Other Income</option></select></div><div><label for="mvA">Amount</label><input id="mvA" inputmode="decimal" placeholder="0.00"></div><div><label for="mvD">Date</label><input id="mvD" type="date"></div><div><label for="mvN">Note (Optional)</label><input id="mvN" placeholder="e.g. Rent Dec"></div></div><button class="btn y full" type="button" id="mvSave">Save</button><div id="mvMsg"></div></div>'
    +'<div class="card"><label for="bkBal" style="margin-top:0">Bank Reconciliation</label><input id="bkBal" inputmode="decimal" placeholder="Type your bank balance"><div id="bkRes"></div></div>'
-   +(()=>{const tx=[];mvs.forEach(([k,v])=>tx.push({d:v.date||ymd(new Date(v.at)),t:KN[v.kind],n:v.note||'',a:(v.kind==='in'||v.kind==='income'?1:-1)*(+v.amount||0),k}));
-   Object.values(fin).forEach(v=>{if(v.type==='lot')tx.push({d:v.date||ymd(new Date(v.at)),t:'Purchase (Lot)',n:(v.ref||'')+(v.vendor?' · '+v.vendor:''),a:-(+v.total||0)})});
-   items.forEach(i=>{const f=fin[i.code]||{};if(f.cost)tx.push({d:ymd(new Date(i.created)),t:'Purchase',n:i.code+' · '+i.title,a:-(f.cost*(Math.max(0,q(i))+(i.sold||0)))})});
-   orders.forEach(o=>{const p=fin['o_'+o.id]?.price;if(p!=null)tx.push({d:ymd(new Date(o.created)),t:'Sale',n:o.code+' · '+((item(o.code)||{}).title||''),a:+p||0})});
-   tx.sort((x,y)=>x.d.localeCompare(y.d));let b=0;tx.forEach(x=>{b+=x.a;x.b=b});
-   return '<h2 style="font-size:20px;margin-top:20px">Transactions</h2><p class="small">Every money movement, newest first, with the running balance.</p>'+(tx.length?tx.reverse().slice(0,150).map(x=>'<div class="card row" style="padding:10px 14px"><div class="grow"><b>'+esc(x.t)+'</b><div class="code">'+esc(x.d)+(x.n?' · '+esc(x.n):'')+' · Balance '+gbp(x.b)+'</div></div><b style="color:'+(x.a>=0?'var(--ok)':'var(--warn)')+'">'+(x.a>=0?'+':'−')+gbp(Math.abs(x.a))+'</b>'+(x.k?'<button class="btn ghost" type="button" data-rmm="'+esc(x.k)+'">'+(delArm==='m'+x.k?'Tap again to remove':'Remove')+'</button>':'')+'</div>').join(''):'<p class="empty">No transactions yet.</p>')})();
+   +'<button class="btn full" type="button" data-go="tx" style="margin-bottom:12px">View All Transactions ('+buildTx().length+')</button>';
   $('#moneyBox').innerHTML='<div class="grid2">'+box(gbp(sales-spent+pin-pout),'Cash At Bank',sales-spent+pin-pout>=0?'var(--ok)':'var(--warn)')+box(gbp(spent),'Purchases & Expenses')+box(gbp(sales),'Sales')+box(gbp(sales-spent),'Net Profit',sales-spent>=0?'var(--ok)':'var(--warn)')+box(gbp(stockCost),'Stock At Cost')+'</div>'+mv
    +(noCost?'<p class="small">'+noCost+' item'+(noCost>1?'s have':' has')+' no cost recorded.</p>':'')+(pend?'<p class="small">'+pend+' item'+(pend>1?'s are':' is')+' from lots. Their cost is counted in your lot totals.</p>':'')
    +sumHTML()+(()=>{let disc=0;const rows=orders.slice().sort((a,b)=>b.created-a.created).slice(0,100).map(o=>{const it=item(o.code)||{},lp=+(fin[o.code]?.listed||0),sp=fin['o_'+o.id]?.price;if(lp&&sp!=null)disc+=Math.max(0,lp-sp);
