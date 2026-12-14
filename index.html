@@ -53,6 +53,7 @@ h2{font-size:30px;margin:6px 0 4px;line-height:1.1}
 .t-pack{--tb:light-dark(#FDE2EC,#3A1826);--tf:light-dark(#8A1D4A,#FFA9C8)}
 .t-team{--tb:light-dark(#E3E8EF,#232A33);--tf:light-dark(#2E3B4E,#C3CEDD)}
 .t-lots{--tb:light-dark(#FFEFD6,#3A2A14);--tf:light-dark(#7A4A00,#FFD08A)}
+.t-count{--tb:light-dark(#E8F0D8,#232E14);--tf:light-dark(#3F5A10,#C9E58F)}
 .t-money{--tb:light-dark(#DFF5E9,#15301F);--tf:light-dark(#145C38,#8FE0B3)}
 .stats2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
@@ -165,9 +166,11 @@ textarea{min-height:110px}
 <div class="scan"><input id="pItem" placeholder="PP-0001" autocomplete="off"><button class="cam" type="button" data-scan="pItem" aria-label="Scan item with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div>
 <label for="pLoc">Shelf Or Rail Code (e.g. AA-01-02-03 or RL-01-02)</label>
 <div class="scan"><input id="pLoc" placeholder="AA-01-02-03" autocomplete="off"><button class="cam" type="button" data-scan="pLoc" aria-label="Scan shelf with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div>
+<input type="hidden" id="pQty" value="1"><p class="small" style="margin:6px 0 0">One scan = one item. The box stays selected, so keep scanning items into it. Scan a different box label to switch boxes.</p><input type="hidden" id="pFrom"><div id="pFromNote"></div>
 <button class="btn y full" id="putBtn">Save location</button>
 <div id="putMsg"></div>
 </div>
+<h2 style="font-size:20px;margin-top:20px">Bring Down From Overflow</h2><p class="small">Running low on the pick layers. Top them up from overflow.</p><div id="replList"></div>
 <h2 style="font-size:20px;margin-top:20px">Waiting to be put away</h2>
 <div id="putList"></div>
 </section>
@@ -229,6 +232,12 @@ textarea{min-height:110px}
 <div id="pcChecks"></div>
 </div>
 <h2 style="font-size:20px;margin-top:20px">Drop-off piles</h2><p class="sub">Packed parcels, grouped by courier.</p><div id="drops"></div>
+</section>
+
+<section class="view" id="count">
+<button class="back" data-go="home">← Dashboard</button>
+<h2>Stock Take</h2>
+<div id="stTop"></div><div id="stWork"></div><div id="stMissing"></div><div id="stAdmin"></div>
 </section>
 
 <section class="view" id="team">
@@ -298,11 +307,11 @@ window.PP_OWNER_EMAIL="mohammed.ali103@outlook.com";
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ROLES=[["add","Add Stock"],["put","Put Away"],["pick","Pick"],["pack","Packing Table"],["orders","Orders"],["labels","Shelf Labels"],["list","Stock List"]];
+const ROLES=[["add","Add Stock"],["put","Put Away"],["pick","Pick"],["pack","Packing Table"],["orders","Orders"],["labels","Shelf Labels"],["list","Stock List"],["count","Stock Take"]];
 const CHECKS=["Right item (scan matched)","Checked for marks or damage","Folded neatly","Thank-you note added","Bagged and sealed","LABEL"];
 const chkText=(c,o)=>c!=="LABEL"?c:(o.label==="qr"?"Order no. written on parcel (QR drop-off)":"Label printed and stuck on");
-const ICON={add:'<path d="M12 5v14M5 12h14"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',put:'<path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/>',labels:'<path d="M4 6h16v12H4zM7 9v6M10 9v6M12 9v6M15 9v6M17 9v6"/>',orders:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',pick:'<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',pack:'<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>',team:'<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-5-6"/>',money:'<path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/>',lots:'<path d="M3 12l9-9h9v9l-9 9zM16 8h.01"/>'};
-const DESC={add:'New Items, Codes And Stickers',list:'See, Search And Remove Items',put:'Scan Item, Then Shelf',labels:'Print Shelf And Rail Labels',orders:'Add Sales To The Pick List',pick:'Walk The Shelves In Order',pack:'Scan, Check, Label, Ship',team:'Add Users And Set Roles',money:'Costs, Sales And Profit',lots:'Add What You Paid For A Lot'};
+const ICON={add:'<path d="M12 5v14M5 12h14"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',put:'<path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/>',labels:'<path d="M4 6h16v12H4zM7 9v6M10 9v6M12 9v6M15 9v6M17 9v6"/>',orders:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',pick:'<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',pack:'<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>',team:'<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-5-6"/>',money:'<path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/>',lots:'<path d="M3 12l9-9h9v9l-9 9zM16 8h.01"/>',count:'<path d="M9 5h6M9 3h6v4H9zM6 5H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-1M8 13l3 3 5-6"/>'};
+const DESC={add:'New Items, Codes And Stickers',list:'See, Search And Remove Items',put:'Scan Item, Then Shelf',labels:'Print Shelf And Rail Labels',orders:'Add Sales To The Pick List',pick:'Walk The Shelves In Order',pack:'Scan, Check, Label, Ship',team:'Add Users And Set Roles',money:'Costs, Sales And Profit',lots:'Add What You Paid For A Lot',count:'Check What Is In Each Box'};
 let shifts=[],settings=null,invites=[],db=null,dl=null,usr=null,uid=null,admin=false,myRoles=[],items=[],orders=[],team=[],reqs=[],fin={},packOrder=null,packChecks=[],sentReq=false;
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
@@ -315,6 +324,12 @@ let pkBump=(()=>{try{return JSON.parse(localStorage.getItem('pp_bump')||'{}')}ca
 const saveSkip=()=>{try{localStorage.setItem('pp_skip',JSON.stringify([...pkSkip]));localStorage.setItem('pp_bump',JSON.stringify(pkBump))}catch(e){}};
 const short=t=>{const w=String(t||'').split(/\s+/);let s=w.slice(0,6).join(' ');if(s.length>40)s=s.slice(0,38).trim()+'…';else if(w.length>6)s+='…';return s};
 const walkKey=c=>{c=String(c||'');const m=c.match(/^([A-Z])([A-Z])-(\d{2})-(\d{2})-(\d{2})$/);if(m){const i=(m[1].charCodeAt(0)-65)*26+(m[2].charCodeAt(0)-65);return '1-'+String(Math.floor(i/2)).padStart(3,'0')+'-'+m[3]+'-'+(i%2)+'-'+m[4]+'-'+m[5]}const r=c.match(/^RL-(\d{2})-(\d{2})$/);return r?'2-'+r[1]+'-'+r[2]:'3-'+c};
+const locsOf=i=>{if(!i)return {};if(i.locs)return {...i.locs};return i.location&&q(i)>0?{[i.location]:q(i)}:{}};
+const layerOf=c=>{const m=String(c).match(/^[A-Z]{2}-\d{2}-\d{2}-(\d{2})$/);return m?+m[1]:1};
+const primaryOf=L=>{const ks=Object.keys(L).filter(k=>L[k]>0&&layerOf(k)<=2);if(!ks.length)return '';ks.sort((a,b)=>walkKey(a).localeCompare(walkKey(b)));return ks[0]};
+const overOf=i=>{const L=locsOf(i);return Object.keys(L).filter(k=>L[k]>0&&layerOf(k)>2).sort((a,b)=>walkKey(a).localeCompare(walkKey(b)))};
+const unlocOf=i=>!i?0:i.unloc!=null?i.unloc:(i.location||i.locs?0:q(i));
+const locBadges=i=>{const L=locsOf(i),ks=Object.keys(L).filter(k=>L[k]>0).sort((a,b)=>walkKey(a).localeCompare(walkKey(b)));return ks.map(k=>'<span class="loc">'+esc(k)+(L[k]>1?' \u00d7'+L[k]:'')+'</span>').join(' ')};
 const descLoc=c=>{let m=c.match(/^([A-Z])([A-Z])-(\d{2})-(\d{2})-(\d{2})$/);if(m){const i=(m[1].charCodeAt(0)-65)*26+(m[2].charCodeAt(0)-65);return 'Aisle '+(Math.floor(i/2)+1)+(i%2?' right':' left')+' side · Section '+(+m[3])+' · Box '+(+m[4])+' · Layer '+(+m[5])+(+m[5]===1?' (ground)':'')}m=c.match(/^RL-(\d{2})-(\d{2})$/);return m?'Hanging rail '+(+m[1])+' · Section '+(+m[2]):''};
 const shelfNorm=v=>{const c=norm(v),r=c.match(/^RL-?(\d{1,2})-(\d{1,2})$/);if(r)return 'RL-'+r[1].padStart(2,'0')+'-'+r[2].padStart(2,'0');const m=c.match(/^([A-Z]{2})-?(\d{1,2})-(\d{1,2})-(\d{1,2})$/);return m&&m[1]!=='PP'&&m[1]!=='LT'?m[1]+'-'+m.slice(2).map(x=>x.padStart(2,'0')).join('-'):c};
 const wrong=c=>isShelf(shelfNorm(c))?'That\'s a shelf or rail label':isLot(c)?'That\'s a lot label':isItem(c)?'That\'s an item sticker':(c?'That code isn\'t recognised':'Nothing scanned');
@@ -333,10 +348,10 @@ function render(){
   $$('.adm').forEach(x=>x.hidden=!admin);
   if(!admin&&!isOn()&&!$('#home').classList.contains('on'))$$('.view').forEach(x=>x.classList.toggle('on',x.id==='home'));$$('.cur').forEach(x=>x.textContent=sym());
   if(settings)$('#homeSub').textContent=settings.name+' · Pick a job to start.';
-  const inStock=items.filter(i=>q(i)>0),noLoc=inStock.filter(i=>!i.location),toPick=orders.filter(o=>o.status==='pick'),toPack=orders.filter(o=>o.status==='picked'),open=orders.filter(o=>o.status!=='shipped');
+  const inStock=items.filter(i=>q(i)>0),noLoc=items.filter(i=>unlocOf(i)>0),toPick=orders.filter(o=>o.status==='pick'),toPack=orders.filter(o=>o.status==='picked'),open=orders.filter(o=>o.status!=='shipped');
   const pend=0;
   const counts={list:inStock.length,put:noLoc.length,orders:open.length,pick:toPick.length,pack:toPack.length,team:reqs.length,lots:pend};
-  const jobs=['add','put','pick','pack','lots','orders','labels','list','team','money'].filter(j=>['lots','team','money'].includes(j)?admin:can(j)&&isOn());
+  const jobs=['add','put','pick','pack','lots','orders','labels','list','count','team','money'].filter(j=>['lots','team','money'].includes(j)?admin:can(j)&&isOn());
   const names=Object.fromEntries(ROLES.concat([["lots","Lot Costs"],["team","Users & Roles"],["money","Money"]]));
   $('#tiles').innerHTML=jobs.map(j=>'<button class="tile t-'+j+(admin&&(j==='pick'||j==='pack')&&counts[j]?' hot':'')+'" data-go="'+j+'">'+(admin&&counts[j]?'<span class="n">'+counts[j]+'</span>':'')+'<div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[j]+'</svg></div><b>'+names[j]+'</b><span>'+DESC[j]+'</span></button>').join('');
   if(admin){const units=inStock.reduce((a,i)=>a+q(i),0),out=items.filter(i=>q(i)<=0).length,mo=ymd(new Date()).slice(0,7),shipM=orders.filter(o=>o.status==='shipped'&&o.shippedAt&&ymd(new Date(o.shippedAt)).slice(0,7)===mo).length,val=inStock.reduce((a,i)=>a+q(i)*(+(fin[i.code]?.cost||0)),0),soldN=orders.length,soldM=orders.reduce((a,o)=>a+(+(fin['o_'+o.id]?.price||0)),0);
@@ -350,11 +365,14 @@ function render(){
   const f=$('#sFind').value.trim().toLowerCase();
   $$('#sFilt [data-f]').forEach(b=>{b.className='btn '+(b.dataset.f===sf?'y':'ghost')});
   const list=items.filter(i=>(sf==='all'||(sf==='in'?q(i)>0:q(i)<=0))&&(!f||(i.title+' '+i.code+' '+(i.location||'')).toLowerCase().includes(f))).sort((a,b)=>b.created-a.created).slice(0,300);
-  $('#stockList').innerHTML=list.length?list.map(i=>'<div class="card row"><div class="grow"><b>'+esc(i.title)+'</b><div class="code">'+esc(i.code)+' · '+esc(i.platform)+' · <span class="tag">'+(q(i)>0?'Qty '+q(i):'Sold out')+'</span>'+(i.sold?' · sold '+i.sold:'')+(admin?(fin[i.code]?.cost?' · paid '+gbp(fin[i.code].cost)+' each':fin[i.code]?.lot&&fin[fin[i.code].lot]?' · lot: '+esc(fin[fin[i.code].lot].name):fin[i.code]?.lotPending?' · from a lot':fin[i.code]?.free?' · free':''):'')+'</div></div>'+(q(i)>0?(i.location?'<span class="loc">'+esc(i.location)+'</span>':'<span class="loc none">No shelf</span>'):'')+'<button class="btn ghost" data-lbl="'+esc(i.code)+'">Sticker</button><button class="btn ghost" data-rm1="'+esc(i.code)+'">'+(rmArm===i.code?'Tap again to remove':'Remove')+'</button></div>').join(''):'<p class="empty">'+(sf==='out'?'Nothing sold out yet.':'No items here.')+'</p>';
+  $('#stockList').innerHTML=list.length?list.map(i=>'<div class="card row"><div class="grow"><b>'+esc(i.title)+'</b><div class="code">'+esc(i.code)+' · '+esc(i.platform)+' · <span class="tag">'+(q(i)>0?'Qty '+q(i):'Sold out')+'</span>'+(i.sold?' · sold '+i.sold:'')+(admin?(fin[i.code]?.cost?' · paid '+gbp(fin[i.code].cost)+' each':fin[i.code]?.lot&&fin[fin[i.code].lot]?' · lot: '+esc(fin[fin[i.code].lot].name):fin[i.code]?.lotPending?' · from a lot':fin[i.code]?.free?' · free':''):'')+'</div></div>'+(q(i)>0||Object.keys(locsOf(i)).length?(Object.keys(locsOf(i)).length?locBadges(i):'<span class="loc none">No shelf</span>'):'')+(i.missing?'<span class="tag" style="color:var(--warn)">'+i.missing+' missing</span>':'')+'<button class="btn ghost" data-lbl="'+esc(i.code)+'">Sticker</button><button class="btn ghost" data-rm1="'+esc(i.code)+'">'+(rmArm===i.code?'Tap again to remove':'Remove')+'</button></div>').join(''):'<p class="empty">'+(sf==='out'?'Nothing sold out yet.':'No items here.')+'</p>';
   $$('[data-lbl]').forEach(b=>b.onclick=()=>itemPdf(item(b.dataset.lbl),'#addMsg'));
   $$('[data-rm1]').forEach(b=>b.onclick=async()=>{const c=b.dataset.rm1;if(rmArm!==c){rmArm=c;render();return}rmArm=null;try{await db.doc('items/'+c).delete();if(admin)await db.doc('finance/'+c).delete().catch(()=>{})}catch(e){say('Couldn\'t remove. Try again.')}});
-  $('#putList').innerHTML=noLoc.length?noLoc.map(i=>'<div class="card row"><div class="grow"><b>'+esc(i.title)+'</b><div class="code">'+esc(i.code)+'</div></div><button class="btn ghost" data-pi="'+esc(i.code)+'">Put away</button></div>').join(''):'<p class="empty">Everything has a shelf. 👍</p>';
-  $$('[data-pi]').forEach(b=>b.onclick=()=>{$('#pItem').value=b.dataset.pi;$('#pLoc').focus()});
+  $('#putList').innerHTML=noLoc.length?noLoc.map(i=>'<div class="card row"><div class="grow"><b>'+esc(i.title)+'</b><div class="code">'+esc(i.code)+' \u00b7 '+unlocOf(i)+' to put away</div></div><button class="btn ghost" data-pi="'+esc(i.code)+'">Put away</button></div>').join(''):'<p class="empty">Everything has a shelf. 👍</p>';
+  {const waiting=c=>orders.filter(o=>o.code===c&&o.status==='pick').length,pickQ=i=>{const L=locsOf(i);return Object.keys(L).filter(k=>layerOf(k)<=2).reduce((a,k)=>a+L[k],0)},need=items.filter(i=>overOf(i).length&&(pickQ(i)<=2||pickQ(i)<waiting(i.code)));need.sort((a,b)=>waiting(b.code)-waiting(a.code));
+  $('#replList').innerHTML=need.length?need.map(i=>{const w=waiting(i.code),L=locsOf(i);return '<div class="card row"><div class="grow"><b>'+esc(i.title)+'</b><div class="code">'+esc(i.code)+(w&&admin?' · '+w+' to pick':'')+'</div><div class="small" style="margin-top:4px">Pick box: '+(primaryOf(L)?esc(primaryOf(L))+' \u00b7 '+pickQ(i)+' left':'none')+'</div><div style="margin-top:4px"><span class="small">Overflow: </span>'+overOf(i).map(k=>'<span class="loc">'+esc(k)+(L[k]>1?' ×'+L[k]:'')+'</span>').join(' ')+'</div></div><button class="btn '+(w?'y':'ghost')+'" type="button" data-rp="'+esc(i.code)+'">Move Down</button></div>'}).join(''):'<p class="empty">Nothing to bring down.</p>';
+  $$('[data-rp]').forEach(b=>b.onclick=()=>{const it=item(b.dataset.rp),f=overOf(it)[0];$('#pItem').value=it.code;$('#pFrom').value='';$('#pFromNote').innerHTML='<div class="msg">Moving from '+esc(f)+'. Put them in '+(primaryOf(locsOf(it))?'the pick box '+esc(primaryOf(locsOf(it)))+' or ':'')+'any box on layer 1 or 2, then scan that box.</div>';window.scrollTo(0,0);$('#pLoc').focus()})}
+  $$('[data-pi]').forEach(b=>b.onclick=()=>{$('#pFrom').value='';$('#pFromNote').innerHTML='';$('#pItem').value=b.dataset.pi;$('#pLoc').focus()});
   // orders
   const sel=$('#oItem'),keep=sel.value;
   sel.innerHTML='<option value="">Choose item…</option>'+inStock.map(i=>'<option value="'+esc(i.code)+'">'+esc(i.code+' – '+i.title+(q(i)>1?' (qty '+q(i)+')':''))+'</option>').join('');if(keep)sel.value=keep;
@@ -364,18 +382,58 @@ function render(){
   const pk=orders.filter(o=>o.status==='pick'||o.status==='picked').map(o=>({o,it:item(o.code)||{}})).sort((a,b)=>ymd(new Date(a.o.created||0)).localeCompare(ymd(new Date(b.o.created||0)))||walkKey(a.it.location).localeCompare(walkKey(b.it.location)));
   $('#pickList').hidden=true;$('#pickList').innerHTML=0?pk.map(({o,it})=>'<div class="card row'+(o.status==='picked'?' done':'')+'"><button class="chk'+(o.status==='picked'?' on':'')+'" data-pk="'+esc(o.id)+'" aria-label="Picked '+esc(it.title||o.code)+'">'+(o.status==='picked'?'✓':'')+'</button><div class="grow"><b>'+esc(it.title||o.code)+'</b><div class="code">'+esc(o.code)+' · post by '+esc(o.postBy)+'</div></div>'+(it.location?'<span class="loc">'+esc(it.location)+'</span>':'<span class="loc none">No shelf</span>')+'</div>').join(''):'<p class="empty">Nothing to pick. 🎉</p>';
   $$('[data-pk]').forEach(b=>b.onclick=()=>{const o=orders.find(x=>x.id===b.dataset.pk);saveOrder({...o,status:o.status==='pick'?'picked':'pick'})});
-  {const nx=pk.filter(x=>x.o.status==='pick');[...pkSkip].forEach(id=>{if(!nx.some(x=>x.o.id===id))pkSkip.delete(id)});
+  {const allNx=pk.filter(x=>x.o.status==='pick'),repl=allNx.filter(x=>!x.it.location&&overOf(x.it).length),nx=allNx.filter(x=>!repl.includes(x));[...pkSkip].forEach(id=>{if(!nx.some(x=>x.o.id===id))pkSkip.delete(id)});
   const dk=x=>ymd(new Date(x.o.created||0)),days=[...new Set(nx.map(dk))],eff=x=>Math.min(days.length-1,days.indexOf(dk(x))+(pkBump[x.o.id]||0)),mkOrd=()=>{const skL=[...pkSkip].map(id=>nx.find(x=>x.o.id===id)).filter(Boolean);return days.flatMap((d,i)=>nx.filter(x=>dk(x)===d&&!pkSkip.has(x.o.id)).concat(skL.filter(x=>eff(x)===i)))},ord=mkOrd(),cur=ord[0];
   if(pkAsk&&pkSkip.size&&nx.length){$('#pkCard').hidden=true;$('#pickNext').innerHTML='<div class="card"><b>You Have A Pick In Progress</b><p class="small">'+pkSkip.size+' skipped item'+(pkSkip.size>1?'s':'')+'.</p><button class="btn y full" type="button" id="pkCont">Continue Where I Left Off</button><button class="btn ghost full" type="button" id="pkNew">Start New Session</button></div>';
     $('#pkCont').onclick=()=>{pkAsk=false;render()};$('#pkNew').onclick=()=>{pkAsk=false;pkSkip.clear();pkBump={};saveSkip();render()}}
   else{pkAsk=false;$('#pkCard').hidden=!cur;
-  $('#pickNext').innerHTML=cur?'<div class="card" style="border:3px solid var(--y);padding:12px">'+(cur.it.location?'<span class="loc" style="font-size:30px">'+esc(cur.it.location)+'</span>':'<span class="loc none">No Shelf Saved</span>')+'<p class="small" style="margin:4px 0 8px">'+esc(descLoc(cur.it.location||''))+'</p><div style="font-size:20px;font-weight:800;font-family:Archivo,sans-serif;line-height:1.2">'+esc(short(cur.it.title||cur.o.code))+'</div><div class="row" style="margin-top:6px"><span class="code grow">'+esc(cur.o.code)+' · Ordered '+esc(new Date(cur.o.created||0).toLocaleDateString(undefined,{day:'numeric',month:'short'}))+(pkSkip.has(cur.o.id)?' · skipped earlier':'')+(admin?' · '+nx.length+' left':'')+'</span><button class="btn ghost" type="button" id="pkSkip">Skip</button></div></div>':(pk.length?'<div class="card"><b>All Picked ✓</b><p class="small" style="margin:4px 0 0">Take the basket to the packing table.</p></div>':'<div class="card empty">Nothing to pick.</div>');
+  $('#pickNext').innerHTML=cur?'<div class="card" style="border:3px solid var(--y);padding:12px">'+(cur.it.location?'<span class="loc" style="font-size:30px">'+esc(cur.it.location)+'</span>':'<span class="loc none">No Shelf Saved</span>')+'<p class="small" style="margin:4px 0 8px">'+esc(descLoc(cur.it.location||''))+'</p><div style="font-size:20px;font-weight:800;font-family:Archivo,sans-serif;line-height:1.2">'+esc(short(cur.it.title||cur.o.code))+'</div><div class="row" style="margin-top:6px"><span class="code grow">'+esc(cur.o.code)+' · Ordered '+esc(new Date(cur.o.created||0).toLocaleDateString(undefined,{day:'numeric',month:'short'}))+(pkSkip.has(cur.o.id)?' · skipped earlier':'')+(admin?' · '+nx.length+' left':'')+'</span><button class="btn ghost" type="button" id="pkSkip">Skip</button></div></div>':repl.length?'<div class="card"><b>Waiting For Stock</b><p class="small" style="margin:4px 0 0">Put away needs to bring items down from overflow first.</p></div>':(pk.length?'<div class="card"><b>All Picked ✓</b><p class="small" style="margin:4px 0 0">Take the basket to the packing table.</p></div>':'<div class="card empty">Nothing to pick.</div>');
+  if(repl.length)$('#pickNext').insertAdjacentHTML('beforeend','<p class="small">'+repl.length+' order'+(repl.length>1?'s are':' is')+' waiting for stock to be brought down from overflow.</p>');
   const sk=$('#pkSkip');if(sk)sk.onclick=()=>{const was=pkSkip.has(cur.o.id),gi=eff(cur);if(was&&gi<days.length-1&&!nx.some(x=>!pkSkip.has(x.o.id)&&dk(x)===days[gi]))pkBump[cur.o.id]=(pkBump[cur.o.id]||0)+1;pkSkip.delete(cur.o.id);pkSkip.add(cur.o.id);saveSkip();$('#pkMsg').innerHTML='';render()}}}
   if(false){const nx=[],cur=null;
   $('#pickNext').innerHTML=cur?'<div class="card" style="border:3px solid var(--y)"><span class="small">1. Go to</span><div style="margin:4px 0">'+(cur.it.location?'<span class="loc" style="font-size:30px">'+esc(cur.it.location)+'</span>':'<span class="loc none">No shelf saved. Check Stock List</span>')+'</div><p class="small" style="margin:0 0 10px">'+esc(descLoc(cur.it.location||''))+'</p><span class="small">2. Pick this item</span><div style="font-size:22px;font-weight:800;font-family:Archivo,sans-serif">'+esc(cur.it.title||cur.o.code)+'</div><p class="code" style="margin:2px 0 10px">'+esc(cur.o.code)+' · post by '+esc(cur.o.postBy)+'</p><span class="small">3. Scan the sticker below, then put it in your basket or trolley.</span><div class="row" style="margin-top:10px"><span class="small grow">'+(admin?nx.length+' left to pick':'')+'</span><button class="btn ghost" type="button" id="pkSkip">Skip For Now</button></div></div>':(pk.length?'<div class="card"><b>All picked ✓</b><p class="small" style="margin:4px 0 0">Take your basket or trolley to the packing table.</p></div>':'');
   const sk=$('#pkSkip');if(sk)sk.onclick=()=>{pkSkip.add(cur.o.id);if(nx.every(x=>pkSkip.has(x.o.id)))pkSkip.clear();render()}}
-  renderPack();
+  renderPack();renderCount();
   if(admin){renderTeam();renderMoney();renderLots();renderTx()}
+}
+
+let stDoc={done:{},claim:{}},stLoc=null,stScans={},stArm=false;
+try{const v=JSON.parse(localStorage.getItem('pp_st')||'null');if(v){stLoc=v.loc;stScans=v.scans||{}}}catch(e){}
+const stSave=()=>{try{localStorage.setItem('pp_st',JSON.stringify(stLoc?{loc:stLoc,scans:stScans}:null))}catch(e){}};
+function stAllLocs(){const set=new Set();items.forEach(i=>Object.keys(locsOf(i)).forEach(k=>set.add(k)));Object.keys(stDoc.done||{}).forEach(k=>set.add(k));return [...set].sort((a,b)=>walkKey(a).localeCompare(walkKey(b)))}
+function stNext(){const done=stDoc.done||{},cl=stDoc.claim||{},now=Date.now();return stAllLocs().filter(k=>!done[k]&&!(cl[k]&&cl[k].by!==uid&&now-cl[k].at<30*60000))[0]||null}
+async function stClaim(loc){stLoc=loc;stScans={};stSave();try{await db.doc('stocktake/current').set({...stDoc,claim:{...(stDoc.claim||{}),[loc]:{by:uid,at:Date.now()}}})}catch(e){}render()}
+function stScan(){const c=norm($('#stScan').value);$('#stScan').value='';if(!isItem(c))return msg('#stMsg',wrong(c)+'. Scan the item stickers in this box.',1);
+  if(!item(c))return msg('#stMsg',c+' isn\'t in PickPal. Put it aside and tell your admin.',1);stScans[c]=(stScans[c]||0)+1;stSave();msg('#stMsg','\u2713 '+short(item(c).title)+' ('+stScans[c]+')');stList()}
+function stList(){const ks=Object.keys(stScans);$('#stList').innerHTML=ks.length?ks.map(k=>'<div class="row" style="border-top:1px solid var(--line);padding:6px 0"><span class="grow"><b>'+esc(short((item(k)||{}).title||k))+'</b> <span class="code">'+esc(k)+'</span></span><b>\u00d7'+stScans[k]+'</b><button class="btn ghost" type="button" data-stm="'+esc(k)+'" style="min-height:36px;padding:0 12px">\u22121</button></div>').join(''):'<p class="small">Nothing scanned yet.</p>';
+  $$('[data-stm]').forEach(b=>b.onclick=()=>{const k=b.dataset.stm;stScans[k]--;if(stScans[k]<=0)delete stScans[k];stSave();stList()})}
+async function stFinish(){const loc=stLoc,sc={...stScans},doneLocs=Object.keys(stDoc.done||{});let moved=0,lost=0;
+  try{for(const it of items.slice()){const L=locsOf(it),exp=L[loc]||0,got=sc[it.code]||0;if(!exp&&!got)continue;let mi=it.missing||0;
+    if(got<exp){if(got)L[loc]=got;else delete L[loc];mi+=exp-got;lost+=exp-got;await saveItem({...it,locs:L,location:primaryOf(L),missing:mi});continue}
+    if(got===exp)continue;
+    let extra=got-exp;L[loc]=got;moved+=extra;const fm=Math.min(mi,extra);mi-=fm;extra-=fm;
+    for(const k of Object.keys(L).filter(k=>k!==loc&&!doneLocs.includes(k)).sort((a,b)=>walkKey(b).localeCompare(walkKey(a)))){if(extra<=0)break;const t=Math.min(L[k],extra);L[k]-=t;extra-=t;if(L[k]<=0)delete L[k]}
+    let un=unlocOf(it);const tu=Math.min(un,extra);un-=tu;extra-=tu;
+    await saveItem({...it,locs:L,location:primaryOf(L),missing:mi,unloc:un,qty:q(it)+extra,status:'stock'})}
+    const cl={...(stDoc.claim||{})};delete cl[loc];await db.doc('stocktake/current').set({...stDoc,done:{...(stDoc.done||{}),[loc]:{by:uid,at:Date.now()}},claim:cl});
+    stLoc=null;stScans={};stSave();render();msg('#stTop','\u2713 '+loc+' counted.'+(moved?' '+moved+' item'+(moved>1?'s':'')+' updated to this box.':'')+(lost?' '+lost+' not found, now on the Missing list.':''))}catch(e){msg('#stMsg','Couldn\'t save. Check your connection and try again.',1)}}
+function renderCount(){if(!$('#count').classList.contains('on'))return;
+  const all=stAllLocs(),done=stDoc.done||{},nd=all.filter(k=>done[k]).length;
+  if(stLoc){if($('#stWork').dataset.loc!==stLoc){$('#stWork').dataset.loc=stLoc;$('#stTop').innerHTML='';
+      $('#stWork').innerHTML='<div class="card" style="border:3px solid var(--y)"><span class="loc" style="font-size:26px">'+esc(stLoc)+'</span><p class="small" style="margin:4px 0 8px">'+esc(descLoc(stLoc))+'</p><p style="margin:0 0 8px">Take everything out. Scan each item, put it in a fresh box, then put the box back.</p><label for="stScan">Scan Item Sticker</label><div class="scan"><input id="stScan" placeholder="PP-0001" autocomplete="off"></div><div id="stMsg"></div><div id="stList" style="margin-top:8px"></div><button class="btn y full" type="button" id="stDone">Finish This Location</button><button class="btn ghost full" type="button" id="stCancel">Cancel</button></div>';
+      $('#stScan').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();stScan()}};$('#stDone').onclick=stFinish;
+      $('#stCancel').onclick=async()=>{const cl={...(stDoc.claim||{})};delete cl[stLoc];stLoc=null;stScans={};stSave();$('#stWork').dataset.loc='';try{await db.doc('stocktake/current').set({...stDoc,claim:cl})}catch(e){}render()};setTimeout(()=>$('#stScan')&&$('#stScan').focus(),50)}
+    stList()}
+  else{$('#stWork').dataset.loc='';const nx=stNext();
+    $('#stWork').innerHTML='<p class="small">'+nd+' of '+all.length+' locations counted in this stock take.</p>'+(nx?'<div class="card" style="border:3px solid var(--y)"><span class="small">Next location</span><div><span class="loc" style="font-size:26px">'+esc(nx)+'</span></div><p class="small" style="margin:4px 0 0">'+esc(descLoc(nx))+'</p><button class="btn y full" type="button" id="stGo">Count This Location</button></div>':'<div class="card"><b>All Locations Counted \u2713</b></div>')
+      +'<div class="card"><label for="stAny" style="margin-top:0">Or Scan Any Location Label</label><div class="scan"><input id="stAny" placeholder="AA-01-02-03" autocomplete="off"></div><div id="stAnyMsg"></div></div>';
+    const g=$('#stGo');if(g)g.onclick=()=>stClaim(nx);
+    $('#stAny').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const c=shelfNorm($('#stAny').value);if(!isShelf(c)){$('#stAny').value='';return msg('#stAnyMsg',wrong(c)+'. Scan a shelf or rail label.',1)}stClaim(c)}}}
+  const miss=items.filter(i=>i.missing>0);
+  $('#stMissing').innerHTML='<h2 style="font-size:20px;margin-top:20px">Missing</h2><p class="small">Expected but not found. When one turns up, put it away or count it in its box, and it comes off this list.</p>'+(miss.length?miss.map(i=>'<div class="card row"><div class="grow"><b>'+esc(i.title)+'</b><div class="code">'+esc(i.code)+' \u00b7 '+i.missing+' missing</div></div>'+(admin?'<button class="btn ghost" type="button" data-wo="'+esc(i.code)+'">Write Off</button>':'')+'</div>').join(''):'<p class="empty">Nothing missing.</p>');
+  $$('[data-wo]').forEach(b=>b.onclick=async()=>{const it=item(b.dataset.wo);if(!it)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap Again';return}await saveItem({...it,qty:Math.max(0,q(it)-it.missing),missing:0,status:q(it)-it.missing>0?'stock':'sold'})});
+  $('#stAdmin').innerHTML=admin?'<div class="card" style="margin-top:20px"><b>New Stock Take</b><p class="small">'+(stDoc.started?'This one started '+new Date(stDoc.started).toLocaleDateString(undefined,{day:'numeric',month:'short'})+'. ':'')+'Starting a new one sends everyone round every location again. Missing items stay on the list.</p><button class="btn full" type="button" id="stNew">'+(stArm?'Tap Again To Start':'Start New Stock Take')+'</button></div>':'';
+  const sn=$('#stNew');if(sn)sn.onclick=async()=>{if(!stArm){stArm=true;renderCount();return}stArm=false;try{await db.doc('stocktake/current').set({started:Date.now(),done:{},claim:{}})}catch(e){say('Couldn\'t start. Try again.')}};
 }
 
 function renderLots(){
@@ -558,7 +616,7 @@ function nextCode(){let m=0;items.forEach(i=>{const n=parseInt(String(i.code).re
 async function askAccess(){const code=norm($('#joinCode')?.value);try{await db.doc('requests/'+uid).set({id:uid,at:Date.now(),code});sentReq=true;render()}catch(e){msg('#joinMsg','Couldn\'t send. Check your connection and try again.',1)}}
 
 $('#addForm').onsubmit=async e=>{e.preventDefault();if(!db)return msg('#addMsg','Still connecting… try again.',1);
-  const qty=Math.max(1,parseInt($('#aQty').value,10)||1);const it={code:nextCode(),title:$('#aTitle').value.trim(),platform:(()=>{const p=$$('.ap:checked').map(x=>x.value);return (p.length?p:['Vinted']).join(', ')})(),location:'',qty,sold:0,status:'stock',created:Date.now(),by:uid};
+  const qty=Math.max(1,parseInt($('#aQty').value,10)||1);const it={code:nextCode(),title:$('#aTitle').value.trim(),platform:(()=>{const p=$$('.ap:checked').map(x=>x.value);return (p.length?p:['Vinted']).join(', ')})(),location:'',locs:{},unloc:qty,qty,sold:0,status:'stock',created:Date.now(),by:uid};
   await saveItem(it);if(!items.some(x=>x.code===it.code))items.push(it);
   if(admin){const m=$('#cMode').value,amt=+$('#aCost').value||0;let rec=null;
     if(m==='each'&&amt)rec=$('#cTot').checked&&qty>1?{cost:Math.round(amt/qty*100)/100,lotTotal:amt}:{cost:amt};
@@ -575,8 +633,13 @@ $('#putBtn').onclick=async()=>{const ic=norm($('#pItem').value),loc=shelfNorm($(
   if(!isItem(ic)){$('#pItem').value='';$('#pItem').focus();return msg('#putMsg',wrong(ic)+'. Scan the item sticker first (starts with PP-).',1)}
   const it=item(ic);if(!it){$('#pItem').value='';$('#pItem').focus();return msg('#putMsg','No item with that code.',1)}
   if(!isShelf(loc)){$('#pLoc').value='';$('#pLoc').focus();return msg('#putMsg',wrong(loc)+'. Scan the shelf or rail label (e.g. AA-01-02-03 or RL-01-02).',1)}
-  await saveItem({...it,location:loc});msg('#putMsg','✓ '+it.title+' is now at '+loc+'.');$('#pItem').value='';$('#pLoc').value='';$('#pItem').focus()};
-$('#pItem').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const c=norm($('#pItem').value);if(!isItem(c)){$('#pItem').value='';msg('#putMsg',wrong(c)+'. Scan the item sticker first (starts with PP-).',1);return}$('#putMsg').innerHTML='';$('#pLoc').focus()}};
+  const n0=Math.max(1,parseInt($('#pQty').value,10)||1),L=locsOf(it),from=$('#pFrom').value;
+  if(from){if(from===loc)return msg('#putMsg','Scan the pick box on layer 1 or 2, not the overflow box.',1);const n=Math.min(n0,L[from]||0);if(!n)return msg('#putMsg','Nothing left at '+from+'.',1);L[from]-=n;if(L[from]<=0)delete L[from];L[loc]=(L[loc]||0)+n;
+    await saveItem({...it,locs:L,location:primaryOf(L)});msg('#putMsg','✓ Moved '+n+' × '+it.title+' from '+from+' to '+loc+'.')}
+  else{const n=n0;L[loc]=(L[loc]||0)+n;let mi=it.missing||0,un=unlocOf(it);const fm=Math.min(mi,n);mi-=fm;let r=n-fm;const tu=Math.min(un,r);un-=tu;r-=tu;let fromOv=0;if(r>0&&layerOf(loc)<=2){for(const k of overOf({...it,locs:L})){if(r<=0)break;const t=Math.min(L[k],r);L[k]-=t;r-=t;fromOv+=t;if(L[k]<=0)delete L[k]}}
+    await saveItem({...it,locs:L,location:primaryOf(L),unloc:un,missing:mi});msg('#putMsg','✓ '+n+' × '+it.title+' is now at '+loc+'.'+(fm?' (Found '+fm+' missing.)':'')+(fromOv?' ('+fromOv+' taken from overflow.)':''))}
+  $('#pItem').value='';$('#pQty').value=1;$('#pFrom').value='';$('#pItem').focus()};
+$('#pItem').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const c=norm($('#pItem').value),sh=shelfNorm($('#pItem').value);if(isShelf(sh)){$('#pLoc').value=sh;$('#pItem').value='';$('#pFromNote').innerHTML='';return msg('#putMsg','Box set to '+sh+'. Now scan each item.')}if(!isItem(c)){$('#pItem').value='';msg('#putMsg',wrong(c)+'. Scan the item sticker (starts with PP-).',1);return}if(isShelf(shelfNorm($('#pLoc').value)))$('#putBtn').click();else{$('#putMsg').innerHTML='';$('#pLoc').focus()}}};
 $('#pLoc').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#putBtn').click()}};
 
 $('#oRead').onclick=()=>{const t=$('#oPaste').value;if(!t.trim())return msg('#ordMsg','Paste the email first.',1);
@@ -622,7 +685,7 @@ $('#oFiles').onchange=async()=>{const fs=[...$('#oFiles').files];if(!fs.length)r
 $('#oItem').addEventListener('change',()=>{const f=fin[$('#oItem').value];if(admin&&f&&f.listed)$('#oPrice').value=f.listed});
 
 function pickScan(){const c=norm($('#pkScan').value);if(!isItem(c)){msg('#pkMsg',wrong(c)+'. Scan the item sticker (starts with PP-).',1);$('#pkScan').value='';return}const o=orders.find(x=>x.code===c&&x.status==='pick');
-  if(o){pkSkip.delete(o.id);saveSkip();saveOrder({...o,status:'picked'});msg('#pkMsg','✓ Picked '+((item(c)||{}).title||c)+'. Put it in your basket or trolley.')}else msg('#pkMsg','That item isn\'t on the pick list.',1);$('#pkScan').value=''}
+  if(o){pkSkip.delete(o.id);saveSkip();saveOrder({...o,status:'picked'});{const it=item(c);if(it){const L=locsOf(it),lc=it.location;if(lc&&L[lc]){L[lc]--;if(L[lc]<=0)delete L[lc]}saveItem({...it,locs:L,location:primaryOf(L)})}}msg('#pkMsg','✓ Picked '+((item(c)||{}).title||c)+'. Put it in your basket or trolley.')}else msg('#pkMsg','That item isn\'t on the pick list.',1);$('#pkScan').value=''}
 $('#pkScan').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pickScan()}};
 function packScan(){const c=norm($('#pcScan').value);if(!isItem(c)){msg('#pcMsg',wrong(c)+'. Scan the item sticker (starts with PP-).',1);$('#pcScan').select();return}const o=orders.find(x=>x.code===c&&x.status!=='shipped');
   if(o){packOrder=o;packChecks=CHECKS.map((_,i)=>i===0);$('#pcMsg').innerHTML='';renderPack()}else msg('#pcMsg','No open order for '+c+'.',1);$('#pcScan').select()}
@@ -682,7 +745,7 @@ dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{t
     db.collection('shifts').onSnapshot(s=>{shifts=s.docs.map(x=>x.data());render()},()=>{});
     let work=false;const startWork=()=>{if(work||!(admin||myRoles.length))return;work=true;
       db.collection('items').onSnapshot(s=>{items=s.docs.map(x=>x.data());render()},()=>say('Couldn\'t load stock.'));
-      db.collection('orders').onSnapshot(s=>{orders=s.docs.map(x=>x.data());render()},()=>{})};
+      db.collection('orders').onSnapshot(s=>{orders=s.docs.map(x=>x.data());render()},()=>{});db.doc('stocktake/current').onSnapshot(s=>{stDoc=s.exists?s.data():{done:{},claim:{}};render()},()=>{})};
     if(admin){startWork();
       db.collection('invites').onSnapshot(s=>{invites=s.docs.map(x=>x.data());autoApprove();render()},()=>{});
       db.collection('requests').onSnapshot(s=>{reqs=s.docs.map(x=>x.data()).filter(r=>!team.some(t=>t.id===r.id));autoApprove();render()},()=>{});
