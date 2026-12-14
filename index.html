@@ -134,7 +134,7 @@ textarea{min-height:110px}
 <button class="back" data-go="home">← Dashboard</button>
 <h2>Add stock</h2><p class="sub">Give each new item a code and a sticker.</p>
 <form class="card" id="addForm">
-<label for="aPre">Pre-Printed Sticker (Optional)</label><div class="scan"><input id="aPre" placeholder="PP-0001" autocomplete="off"><button class="cam" type="button" data-scan="aPre" aria-label="Scan sticker with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div><p class="small" id="aPreNote" style="margin:4px 0 0">Scan a sticker to add details to an item already put away.</p>
+<label for="aPre">Item Code</label><div class="scan"><input id="aPre" readonly autocomplete="off" inputmode="none" style="font-weight:700"><button class="cam" type="button" data-scan="aPre" aria-label="Scan sticker with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div><p class="small" id="aPreNote" style="margin:4px 0 0"></p><button class="back" type="button" id="aPreClr" hidden style="padding:0;min-height:32px">Use A New Code Instead</button>
 <label for="aTitle">Item title (same as your listing)</label><input id="aTitle" required placeholder="e.g. Zara wool coat black size 10">
 <div class="grid2"><div><label for="aQty">Quantity</label><input id="aQty" type="number" min="1" value="1" inputmode="numeric"></div>
 <div><label>Listed On</label><div class="roles" id="aPlats"><label class="tick"><input type="checkbox" class="ap" value="Vinted" checked> Vinted</label><label class="tick"><input type="checkbox" class="ap" value="Depop"> Depop</label><label class="tick"><input type="checkbox" class="ap" value="Etsy"> Etsy</label><label class="tick"><input type="checkbox" class="ap" value="Website"> Website</label></div></div>
@@ -273,7 +273,7 @@ textarea{min-height:110px}
 <h2>Lot Costs</h2><p class="sub">Record each lot you buy. Linking items to a lot is optional.</p>
 <div class="card">
 <label for="lzTo">Put Ticked Items In</label><select id="lzTo"></select>
-<div id="lzNew"><div class="grid2"><div><label>Lot Label</label><div><span class="loc" id="lzRef">L01</span></div><p class="small" style="margin:4px 0 0">Made automatically. Write it on the bag or print a label.</p></div><div><label for="lzVen">Vendor</label><input id="lzVen" placeholder="e.g. ABC Vintage Wholesale"></div><div><label for="lzDate">Date</label><input id="lzDate" type="date"></div><div><label for="lzInv">Invoice Number (Optional)</label><input id="lzInv" placeholder="e.g. INV-1042"></div><div><label for="lzQty">Number Of Items (Optional)</label><input id="lzQty" type="number" min="1" inputmode="numeric" placeholder="e.g. 50"></div><div><label for="lzTotal">Cost (<span class="cur">£</span>)</label><input id="lzTotal" inputmode="decimal" placeholder="0.00"></div></div><label class="tick"><input type="checkbox" id="lzOwn"> Paid Personally (Capital Introduced)</label></div>
+<div id="lzNew"><div class="grid2"><div><label for="lzRef">Lot Label</label><input id="lzRef" readonly value="LT-001" style="font-weight:700"><p class="small" style="margin:4px 0 0">Made automatically. Write it on the bag or print a label.</p></div><div><label for="lzVen">Vendor</label><input id="lzVen" placeholder="e.g. ABC Vintage Wholesale"></div><div><label for="lzDate">Date</label><input id="lzDate" type="date"></div><div><label for="lzInv">Invoice Number (Optional)</label><input id="lzInv" placeholder="e.g. INV-1042"></div><div><label for="lzQty">Number Of Items (Optional)</label><input id="lzQty" type="number" min="1" inputmode="numeric" placeholder="e.g. 50"></div><div><label for="lzTotal">Cost (<span class="cur">£</span>)</label><input id="lzTotal" inputmode="decimal" placeholder="0.00"></div></div><label class="tick"><input type="checkbox" id="lzOwn"> Paid Personally (Capital Introduced)</label></div>
 <details style="margin-top:10px"><summary><b>Link Items (Optional)</b></summary><label class="tick"><input type="checkbox" id="lzAll"> Also Show Items With No Cost</label>
 <div id="lzItems"></div></details>
 <button class="btn y full" id="lzSave" type="button">Save lot</button><div id="lzMsg"></div>
@@ -405,7 +405,7 @@ function render(){
   if(false){const nx=[],cur=null;
   $('#pickNext').innerHTML=cur?'<div class="card" style="border:3px solid var(--y)"><span class="small">1. Go to</span><div style="margin:4px 0">'+(cur.it.location?'<span class="loc" style="font-size:30px">'+esc(cur.it.location)+'</span>':'<span class="loc none">No shelf saved. Check Stock List</span>')+'</div><p class="small" style="margin:0 0 10px">'+esc(descLoc(cur.it.location||''))+'</p><span class="small">2. Pick this item</span><div style="font-size:22px;font-weight:800;font-family:Archivo,sans-serif">'+esc(cur.it.title||cur.o.code)+'</div><p class="code" style="margin:2px 0 10px">'+esc(cur.o.code)+' · post by '+esc(cur.o.postBy)+'</p><span class="small">3. Scan the sticker below, then put it in your basket or trolley.</span><div class="row" style="margin-top:10px"><span class="small grow">'+(admin?nx.length+' left to pick':'')+'</span><button class="btn ghost" type="button" id="pkSkip">Skip For Now</button></div></div>':(pk.length?'<div class="card"><b>All picked ✓</b><p class="small" style="margin:4px 0 0">Take your basket or trolley to the packing table.</p></div>':'');
   const sk=$('#pkSkip');if(sk)sk.onclick=()=>{pkSkip.add(cur.o.id);if(nx.every(x=>pkSkip.has(x.o.id)))pkSkip.clear();render()}}
-  renderPack();renderCount();renderPA();
+  renderPack();renderCount();renderPA();if($('#add').classList.contains('on')&&typeof preUI==='function')preUI();
   if(admin){renderTeam();renderMoney();renderLots();renderTx()}
 }
 
@@ -507,7 +507,7 @@ function renderLots(){
   const to=$('#lzTo'),keep=to.value;
   to.innerHTML='<option value="new">+ New Lot</option>'+lots.map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v.name+(v.invoice?' · '+v.invoice:'')+' ('+gbp(v.total)+')')+'</option>').join('');
   if(keep&&[...to.options].some(o=>o.value===keep))to.value=keep;
-  $('#lzNew').hidden=to.value!=='new';{let m=lots.length;lots.forEach(([k,v])=>{const n=parseInt(String(v.ref||'').replace(/\D/g,''),10);if(n>m)m=n});$('#lzRef').textContent='LT-'+String(m+1).padStart(3,'0')}
+  $('#lzNew').hidden=to.value!=='new';{let m=lots.length;lots.forEach(([k,v])=>{const n=parseInt(String(v.ref||'').replace(/\D/g,''),10);if(n>m)m=n});$('#lzRef').value='LT-'+String(m+1).padStart(3,'0')}
   const showAll=$('#lzAll').checked,checked=new Set($$('.lzc:checked').map(x=>x.value));
   const wait=items.filter(i=>{const f=fin[i.code]||{};return f.lotPending||(showAll&&!f.cost&&!f.lot&&!f.free)}).sort((a,b)=>b.created-a.created);
   const by={};wait.forEach(i=>{const d=ymd(new Date(i.created));(by[d]=by[d]||[]).push(i)});
@@ -670,7 +670,7 @@ $('#lzAll').addEventListener('change',()=>renderLots());$('#lzDate').value=ymd(n
 
 $('#lzSave').onclick=async()=>{const codes=$$('.lzc:checked').map(x=>x.value);
   let lid=$('#lzTo').value;if(lid!=='new'&&!codes.length)return msg('#lzMsg','Nothing to save. Choose + New Lot to add a lot.',1);
-  try{if(lid==='new'){const t=$('#lzTotal').value.trim();if(!t)return msg('#lzMsg','Type the cost of the lot.',1);const ven=$('#lzVen').value.trim(),dt=$('#lzDate').value||ymd(new Date()),ref=$('#lzRef').textContent;lid='lot_'+Date.now();await db.doc('finance/'+lid).set({type:'lot',ref,vendor:ven,date:dt,invoice:$('#lzInv').value.trim(),qty:parseInt($('#lzQty').value,10)||0,name:ref+' · '+(ven||'Lot')+' · '+new Date(dt+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}),total:+t||0,at:Date.now()});if($('#lzOwn').checked&&+t)await db.doc('finance/mv_'+Date.now()).set({type:'move',kind:'in',amount:+t,date:dt,note:'Lot bought personally: '+ref,at:Date.now()})}
+  try{if(lid==='new'){const t=$('#lzTotal').value.trim();if(!t)return msg('#lzMsg','Type the cost of the lot.',1);const ven=$('#lzVen').value.trim(),dt=$('#lzDate').value||ymd(new Date()),ref=$('#lzRef').value;lid='lot_'+Date.now();await db.doc('finance/'+lid).set({type:'lot',ref,vendor:ven,date:dt,invoice:$('#lzInv').value.trim(),qty:parseInt($('#lzQty').value,10)||0,name:ref+' · '+(ven||'Lot')+' · '+new Date(dt+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}),total:+t||0,at:Date.now()});if($('#lzOwn').checked&&+t)await db.doc('finance/mv_'+Date.now()).set({type:'move',kind:'in',amount:+t,date:dt,note:'Lot bought personally: '+ref,at:Date.now()})}
     for(const c of codes){const f={...(fin[c]||{})};delete f.lotPending;delete f.cost;delete f.lotTotal;f.lot=lid;await db.doc('finance/'+c).set(f)}
     msg('#lzMsg',codes.length?'✓ Lot saved with '+codes.length+' item'+(codes.length>1?'s':'')+' linked.':'✓ Lot saved.');$('#lzVen').value='';$('#lzInv').value='';$('#lzQty').value='';$('#lzDate').value=ymd(new Date());$('#lzTotal').value='';$$('.lzc').forEach(x=>x.checked=false);$('#lzTo').value=lid;render()}catch(e){msg('#lzMsg','Couldn\'t save. Try again.',1)}};
 
@@ -682,7 +682,7 @@ function nextCode(){let m=0;items.forEach(i=>{const n=parseInt(String(i.code).re
 async function askAccess(){const code=norm($('#joinCode')?.value);try{await db.doc('requests/'+uid).set({id:uid,at:Date.now(),code});sentReq=true;render()}catch(e){msg('#joinMsg','Couldn\'t send. Check your connection and try again.',1)}}
 
 $('#addForm').onsubmit=async e=>{e.preventDefault();if(!db)return msg('#addMsg','Still connecting… try again.',1);
-  const preC=norm($('#aPre').value),pre=preC?item(preC):null;if(preC&&!pre)return msg('#addMsg','No item with code '+preC+'. Check the sticker.',1);
+  const preC=aPreCode,pre=preC?item(preC):null;if(preC&&!pre)return msg('#addMsg','No item with code '+preC+'. Check the sticker.',1);
   const plat=(()=>{const p=$$('.ap:checked').map(x=>x.value);return (p.length?p:['Vinted']).join(', ')})();
   const qty=pre?Math.max(1,pre.qty||1):Math.max(1,parseInt($('#aQty').value,10)||1);const it=pre?{...pre,title:$('#aTitle').value.trim(),platform:plat,unlisted:false,created:pre.unlisted?Date.now():pre.created,locs:{},location:'',unloc:Math.max(0,q(pre)),missing:0}:{code:nextCode(),title:$('#aTitle').value.trim(),platform:plat,location:'',locs:{},unloc:qty,qty,sold:0,status:'stock',created:Date.now(),by:uid};
   if(pre){const k=items.findIndex(x=>x.code===it.code);if(k>=0)items[k]=it;for(const bx of Object.keys(locsOf(pre)).filter(isBox)){const b=boxes[bx];if(b&&b.items&&b.items[it.code]){const its={...b.items};delete its[it.code];await (Object.keys(its).length?db.doc('boxes/'+bx).set({...b,items:its,at:Date.now()}):db.doc('boxes/'+bx).delete()).catch(()=>{})}}}
@@ -692,13 +692,16 @@ $('#addForm').onsubmit=async e=>{e.preventDefault();if(!db)return msg('#addMsg',
     else if(m==='free')rec={free:true};else if(m==='lot')rec=$('#lotPick').value?{lot:$('#lotPick').value}:{lotPending:true};
     const lp=+$('#aList').value||0;if(lp)rec={...(rec||{}),listed:lp};
     if(rec)await db.doc('finance/'+it.code).set(pre?{...(fin[it.code]||{}),...rec}:rec).catch(()=>{});if(m==='each'&&amt&&$('#cOwn').checked){const tot=$('#cTot').checked&&qty>1?amt:amt*qty;await db.doc('finance/mv_'+Date.now()).set({type:'move',kind:'in',amount:Math.round(tot*100)/100,date:ymd(new Date()),note:'Stock bought personally: '+it.code,at:Date.now()}).catch(()=>{})}}
-  if(pre){$('#addMsg').innerHTML='<div class="msg"></div>';$('#addMsg .msg').textContent='✓ '+it.code+' updated. It\'s now in Waiting To Be Put Away – put it back in a pick box or overflow. Add "Ref: '+it.code+'" to your listing.';$('#aPre').value='';preUI();$('#aTitle').value='';$('#aCost').value='';$('#aList').value='';costUI();render();return}
+  if(pre){$('#addMsg').innerHTML='<div class="msg"></div>';$('#addMsg .msg').textContent='✓ '+it.code+' updated. It\'s now in Waiting To Be Put Away – put it back in a pick box or overflow. Add "Ref: '+it.code+'" to your listing.';aPreCode='';preUI();$('#aTitle').value='';$('#aCost').value='';$('#aList').value='';costUI();render();return}
   $('#addMsg').innerHTML='<div class="msg"></div><button class="btn y full" id="stk" type="button">Download sticker</button>';
   $('#addMsg .msg').textContent='✓ Saved as '+it.code+'. Add "Ref: '+it.code+'" to your listing.';
   $('#stk').onclick=()=>itemPdf(it,'#addMsg');$('#aTitle').value='';$('#aCost').value='';$('#aList').value='';$('#aQty').value=1;$('#cTot').checked=false;costUI();render()};
-function preUI(){const c=norm($('#aPre').value),it=c?item(c):null,n=$('#aPreNote');$('#aQty').disabled=!!c;if(c)$('#aQty').value=1;
-  if(!c){n.textContent='Scan a sticker to add details to an item already put away.';n.style.color=''}else if(!it){n.textContent='No item with that code.';n.style.color='var(--red,#e5484d)'}else{const L=Object.keys(locsOf(it));n.textContent='✓ Found '+c+(it.unlisted?'':' ('+it.title+')')+'. '+(L.length?'Was at '+L.join(', ')+'.':'Not put away yet.')+' Paste the full title and price, then Save. It will then need putting away again.';n.style.color='';if(!it.unlisted&&!$('#aTitle').value)$('#aTitle').value=it.title;if(fin[c]&&fin[c].listed&&!$('#aList').value)$('#aList').value=fin[c].listed}}
-$('#aPre').oninput=preUI;$('#aPre').onchange=preUI;
+let aPreCode='',aBuf='';
+function setPre(v){const c=norm(v);aBuf='';if(!c)return;if(!isItem(c)||!item(c)){aPreCode='';preUI();const n=$('#aPreNote');n.textContent=(isItem(c)?'No item with code '+c:wrong(c))+'. Scan the PP sticker.';n.style.color='var(--red,#e5484d)';sound(false);return}aPreCode=c;preUI();sound(true)}
+function preUI(){const c=aPreCode,it=c?item(c):null,n=$('#aPreNote');$('#aPre').value=c||nextCode();$('#aPreClr').hidden=!c;$('#aQty').disabled=!!c;if(c)$('#aQty').value=1;
+  if(!c){n.textContent='New code, made automatically. Sticker comes after you save. Already has a sticker? Tap the scan button or scan it here.';n.style.color=''}else if(!it){n.textContent='No item with that code.';n.style.color='var(--red,#e5484d)'}else{const L=Object.keys(locsOf(it));n.textContent='✓ Found '+c+(it.unlisted?'':' ('+it.title+')')+'. '+(L.length?'Was at '+L.join(', ')+'.':'Not put away yet.')+' Paste the full title and price, then Save. It will then need putting away again.';n.style.color='';if(!it.unlisted&&!$('#aTitle').value)$('#aTitle').value=it.title;if(fin[c]&&fin[c].listed&&!$('#aList').value)$('#aList').value=fin[c].listed}}
+$('#aPre').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();setPre(aBuf)}else if(e.key==='Backspace'||e.key==='Escape'){e.preventDefault();aBuf='';aPreCode='';preUI()}else if(e.key.length===1){e.preventDefault();aBuf+=e.key}};
+$('#aPreClr').onclick=()=>{aPreCode='';$('#aTitle').value='';$('#aList').value='';preUI()};
 $('#sFind').oninput=render;
 $$('#sFilt [data-f]').forEach(b=>b.onclick=()=>{sf=b.dataset.f;rmArm=null;render()});
 
@@ -770,7 +773,7 @@ $('#pcScan').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();packScan()}};
 let scanTarget=null;
 $$('[data-scan]').forEach(b=>b.onclick=()=>{scanTarget=b.dataset.scan;$('#camFile').value='';$('#camFile').click()});
 $('#camFile').onchange=async()=>{const f=$('#camFile').files[0];if(!f||!window.Html5Qrcode)return;
-  try{const r=await new Html5Qrcode('reader').scanFile(f,false);$('#'+scanTarget).value=r;if(scanTarget==='pkScan')pickScan();else if(scanTarget==='pItem')$('#pLoc').focus();else if(scanTarget==='aPre')preUI()}
+  try{const r=await new Html5Qrcode('reader').scanFile(f,false);$('#'+scanTarget).value=r;if(scanTarget==='pkScan')pickScan();else if(scanTarget==='pItem')$('#pLoc').focus();else if(scanTarget==='aPre')setPre($('#aPre').value)}
   catch(e){msg(scanTarget==='pkScan'?'#pkMsg':'#putMsg','Couldn\'t read the barcode. Try again closer, in good light.',1)}};
 
 // ---- labels ----
