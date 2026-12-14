@@ -36,6 +36,7 @@ main{max-width:1100px;margin:0 auto;padding:20px max(4vw,16px) 60px}
 h2{font-size:30px;margin:6px 0 4px;line-height:1.1}
 .sub{color:var(--mute);margin:0 0 16px}
 .back{background:none;border:0;padding:8px 0;min-height:44px;font-weight:600;color:var(--mute);cursor:pointer}
+.tiles[hidden]{display:none}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 @media(min-width:760px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-height:104px;padding:12px;border-radius:14px;border:0;background:var(--tb);color:var(--tf);cursor:pointer;position:relative;box-shadow:0 1px 0 rgba(0,0,0,.08)}
@@ -133,6 +134,7 @@ textarea{min-height:110px}
 <button class="back" data-go="home">← Dashboard</button>
 <h2>Add stock</h2><p class="sub">Give each new item a code and a sticker.</p>
 <form class="card" id="addForm">
+<label for="aPre">Pre-Printed Sticker (Optional)</label><div class="scan"><input id="aPre" placeholder="PP-0001" autocomplete="off"><button class="cam" type="button" data-scan="aPre" aria-label="Scan sticker with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div><p class="small" id="aPreNote" style="margin:4px 0 0">Scan a sticker to add details to an item already put away.</p>
 <label for="aTitle">Item title (same as your listing)</label><input id="aTitle" required placeholder="e.g. Zara wool coat black size 10">
 <div class="grid2"><div><label for="aQty">Quantity</label><input id="aQty" type="number" min="1" value="1" inputmode="numeric"></div>
 <div><label>Listed On</label><div class="roles" id="aPlats"><label class="tick"><input type="checkbox" class="ap" value="Vinted" checked> Vinted</label><label class="tick"><input type="checkbox" class="ap" value="Depop"> Depop</label><label class="tick"><input type="checkbox" class="ap" value="Etsy"> Etsy</label><label class="tick"><input type="checkbox" class="ap" value="Website"> Website</label></div></div>
@@ -159,9 +161,9 @@ textarea{min-height:110px}
 </section>
 
 <section class="view" id="put">
-<button class="back" data-go="home">← Dashboard</button>
-<h2>Put away</h2>
-<div class="row" id="paModes" style="margin:6px 0 12px;gap:8px"><button class="btn y" type="button" data-pm="put">Put Away</button><button class="btn ghost" type="button" data-pm="fill">Fill Box</button><button class="btn ghost" type="button" data-pm="store">Store Box</button><button class="btn ghost" type="button" data-pm="repl">Replenish</button></div>
+<button class="back" data-go="home" id="paHome">← Dashboard</button><button class="back" type="button" id="paMenu" hidden>← Put Away</button>
+<h2 id="paTitle">Put Away</h2>
+<div class="tiles" id="paModes" style="margin:6px 0 16px"><button class="tile t-put" type="button" data-pm="put"><b>Put Away</b><span>Scan item, then its pick box</span></button><button class="tile t-add" type="button" data-pm="fill"><b>Fill Box</b><span>Pack stock into an overflow box</span></button><button class="tile t-labels" type="button" data-pm="store"><b>Store Box</b><span>Put an overflow box on layer 3+</span></button><button class="tile t-pick" type="button" data-pm="repl"><b>Replenish</b><span>Bring stock down to pick boxes</span></button></div>
 <div class="card" id="pmFill" hidden><p class="small" style="margin:0">Pack new stock into an overflow box. Scan the item, then the box label.</p><label for="fItem">Item Code (Starts With PP-)</label><div class="scan"><input id="fItem" placeholder="PP-0001" autocomplete="off"><button class="cam" type="button" data-scan="fItem" aria-label="Scan with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div><label for="fBox">Overflow Box Code (Starts With BX-)</label><div class="scan"><input id="fBox" placeholder="BX-0001" autocomplete="off"><button class="cam" type="button" data-scan="fBox" aria-label="Scan with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div><button class="btn y full" type="button" id="fBtn">Save Item To Box</button><div id="fMsg"></div><div id="fList"></div></div>
 <div class="card" id="pmStore" hidden><p class="small" style="margin:0">Take the box to the aisle. Scan the box label, then the overflow bar (layer 3 or above).</p><label for="sBox">Overflow Box Code</label><div class="scan"><input id="sBox" placeholder="BX-0001" autocomplete="off"><button class="cam" type="button" data-scan="sBox" aria-label="Scan with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div><label for="sLoc">Overflow Location Bar</label><div class="scan"><input id="sLoc" placeholder="AA-01-01-03" autocomplete="off"><button class="cam" type="button" data-scan="sLoc" aria-label="Scan with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div><button class="btn y full" type="button" id="sBtn">Store Box</button><div id="sMsg"></div></div>
 <div class="card" id="pmRepl" hidden><div id="rTask"></div><div id="rS1"><label for="rLoc">Scan The Overflow Location Bar</label><div class="scan"><input id="rLoc" placeholder="AA-01-01-03" autocomplete="off"><button class="cam" type="button" data-scan="rLoc" aria-label="Scan with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div></div><div id="rS2" hidden><label for="rBox">Scan The Box Label To Confirm</label><div class="scan"><input id="rBox" placeholder="BX-0001" autocomplete="off"><button class="cam" type="button" data-scan="rBox" aria-label="Scan with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div></div><div id="rS3" hidden><label for="rItem">Item Code (Starts With PP-)</label><div class="scan"><input id="rItem" placeholder="PP-0001" autocomplete="off"><button class="cam" type="button" data-scan="rItem" aria-label="Scan with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div><label for="rPick">Pick Location Bar (Layer 1 Or 2)</label><div class="scan"><input id="rPick" placeholder="AA-01-01-01" autocomplete="off"><button class="cam" type="button" data-scan="rPick" aria-label="Scan with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div><button class="btn y full" type="button" id="rBtn">Save Item</button><div id="rContents"></div><button class="btn ghost full" type="button" id="rStop">Stop</button></div><div id="rMsg"></div></div>
@@ -175,7 +177,7 @@ textarea{min-height:110px}
 <div id="putMsg"></div>
 </div>
 <div hidden><div id="replList"></div></div>
-<h2 style="font-size:20px;margin-top:20px">Waiting to be put away</h2>
+<h2 style="font-size:20px;margin-top:20px" id="paWaitH">Waiting To Be Put Away</h2>
 <div id="putList"></div>
 </section>
 
@@ -183,8 +185,9 @@ textarea{min-height:110px}
 <button class="back" data-go="home">← Dashboard</button>
 <h2>Shelf labels</h2><p class="sub">Print one label, or a whole run of them.</p>
 <div class="card">
-<label for="lType">Label Type</label><select id="lType"><option value="shelf">Shelf (Box)</option><option value="rail">Hanging Rail</option><option value="box">Overflow Box</option></select>
+<label for="lType">Label Type</label><select id="lType"><option value="shelf">Shelf</option><option value="rail">Hanging Rail</option><option value="box">Overflow Box</option><option value="item">Item (Before Listing)</option></select>
 <label class="tick" id="rngWrap"><input type="checkbox" id="rng"> Print A Range</label>
+<div id="itemF" hidden><label for="itN">How Many Item Labels</label><input id="itN" type="number" min="1" max="200" inputmode="numeric" placeholder="10"><p class="small">Prints new codes (next is <b id="itNext">PP-0001</b>). Stick them on, put the items away, then add the details later in Add Stock by scanning the sticker.</p></div>
 <div id="boxF" hidden><div class="grid2"><div><label for="bxF">Box Number From</label><input id="bxF" type="number" min="1" max="9999" inputmode="numeric" placeholder="1"></div><div><label for="bxT">Box Number To</label><input id="bxT" type="number" min="1" max="9999" inputmode="numeric" placeholder="20"></div></div><p class="small">Box labels look like <b>BX-0001</b>. Stick one on each overflow box.</p></div>
 <div id="railF" hidden><div id="rOne"><div class="grid2"><div><label for="rR">Rail</label><input id="rR" type="number" min="1" max="99" inputmode="numeric" placeholder="1"></div><div><label for="rS">Section</label><input id="rS" type="number" min="1" max="99" inputmode="numeric" placeholder="1"></div></div></div>
 <div id="rMany" hidden><div class="grid2"><div><label for="rRF">Rail From</label><input id="rRF" type="number" min="1" max="99" inputmode="numeric" placeholder="1"></div><div><label for="rRT">Rail To</label><input id="rRT" type="number" min="1" max="99" inputmode="numeric" placeholder="2"></div><div><label for="rSF">Section From</label><input id="rSF" type="number" min="1" max="99" inputmode="numeric" placeholder="1"></div><div><label for="rST">Section To</label><input id="rST" type="number" min="1" max="99" inputmode="numeric" placeholder="5"></div></div></div>
@@ -321,7 +324,10 @@ let shifts=[],settings=null,invites=[],db=null,dl=null,usr=null,uid=null,admin=f
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 const norm=c=>String(c||'').trim().toUpperCase();
-const msg=(el,t,bad)=>{const e=$(el);e.innerHTML='<div class="msg'+(bad?' bad':'')+'"></div>';e.firstChild.textContent=t};
+let actx=null;const unlockA=()=>{try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}};['touchstart','pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,unlockA,{passive:true}));
+function tone(f,st,d,type,vol){const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+st;o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+d+0.02)}
+function sound(ok){try{unlockA();if(!actx)return;if(ok){tone(1318,0,0.18,'sine',0.35);tone(1760,0.09,0.3,'sine',0.3)}else{tone(220,0,0.22,'square',0.18);tone(165,0.24,0.35,'square',0.18)}if(navigator.vibrate)navigator.vibrate(ok?40:[120,60,120])}catch(e){}}
+const msg=(el,t,bad)=>{const e=$(el);e.innerHTML='<div class="msg'+(bad?' bad':'')+'"></div>';e.firstChild.textContent=t;if(bad)sound(false);else if(/^\u2713|^✓/.test(t))sound(true)};
 const item=code=>items.find(i=>i.code===norm(code));
 const isItem=c=>/^PP-\d{4,6}$/.test(c),isShelf=c=>/^[A-Z]{2}-\d{2}-\d{2}-\d{2}$/.test(c)||/^RL-\d{2}-\d{2}$/.test(c),isLot=c=>/^(LT|L)-?\d+$/.test(c);
 let pkSkip=new Set((()=>{try{return JSON.parse(localStorage.getItem('pp_skip')||'[]')}catch(e){return []}})()),pkAsk=false;
@@ -346,7 +352,7 @@ const setShift=(id,on)=>db.doc('shifts/'+id).set({id,on,at:Date.now()}).catch(()
 let CUR='GBP';const gbp=n=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:CUR}).format(+n||0)}catch(e){return CUR+' '+(+n||0).toFixed(2)}};const sym=()=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:CUR}).formatToParts(0).find(p=>p.type==='currency').value}catch(e){return CUR}};
 const say=t=>{$('#who').textContent=t};
 
-function go(v){if(!admin&&!isOn())v='home';if(v==='pick'&&pkSkip.size)pkAsk=true;if(v!=='home'&&!can(v)&&!(admin&&(v==='team'||v==='money'||v==='setup'||v==='lots'||v==='tx')))v='home';$$('.view').forEach(x=>x.classList.toggle('on',x.id===v));if(v==='pack')setTimeout(()=>$('#pcScan').focus(),50);window.scrollTo(0,0);render()}
+function go(v){if(v==='put'&&typeof setPm==='function')setPm('menu');if(!admin&&!isOn())v='home';if(v==='pick'&&pkSkip.size)pkAsk=true;if(v!=='home'&&!can(v)&&!(admin&&(v==='team'||v==='money'||v==='setup'||v==='lots'||v==='tx')))v='home';$$('.view').forEach(x=>x.classList.toggle('on',x.id===v));if(v==='pack')setTimeout(()=>$('#pcScan').focus(),50);window.scrollTo(0,0);render()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 
 function render(){
@@ -378,7 +384,7 @@ function render(){
   {const waiting=c=>orders.filter(o=>o.code===c&&o.status==='pick').length,pickQ=i=>{const L=locsOf(i);return Object.keys(L).filter(k=>layerOf(k)<=2).reduce((a,k)=>a+L[k],0)},need=items.filter(i=>overOf(i).length&&(pickQ(i)<=2||pickQ(i)<waiting(i.code)));need.sort((a,b)=>waiting(b.code)-waiting(a.code));
   $('#replList').innerHTML=need.length?need.map(i=>{const w=waiting(i.code),L=locsOf(i);return '<div class="card row"><div class="grow"><b>'+esc(i.title)+'</b><div class="code">'+esc(i.code)+(w&&admin?' · '+w+' to pick':'')+'</div><div class="small" style="margin-top:4px">Pick box: '+(primaryOf(L)?esc(primaryOf(L))+' \u00b7 '+pickQ(i)+' left':'none')+'</div><div style="margin-top:4px"><span class="small">Overflow: </span>'+overOf(i).map(k=>'<span class="loc">'+esc(k)+(L[k]>1?' ×'+L[k]:'')+'</span>').join(' ')+'</div></div><button class="btn '+(w?'y':'ghost')+'" type="button" data-rp="'+esc(i.code)+'">Move Down</button></div>'}).join(''):'<p class="empty">Nothing to bring down.</p>';
   $$('[data-rp]').forEach(b=>b.onclick=()=>{const it=item(b.dataset.rp),f=overOf(it)[0];$('#pItem').value=it.code;$('#pFrom').value='';$('#pFromNote').innerHTML='<div class="msg">Moving from '+esc(f)+'. Put them in '+(primaryOf(locsOf(it))?'the pick box '+esc(primaryOf(locsOf(it)))+' or ':'')+'any box on layer 1 or 2, then scan that box.</div>';window.scrollTo(0,0);$('#pLoc').focus()})}
-  $$('[data-pi]').forEach(b=>b.onclick=()=>{$('#pFrom').value='';$('#pFromNote').innerHTML='';$('#pItem').value=b.dataset.pi;$('#pLoc').focus()});
+  $$('[data-pi]').forEach(b=>b.onclick=()=>{setPm('put');$('#pFrom').value='';$('#pFromNote').innerHTML='';$('#pItem').value=b.dataset.pi;$('#pLoc').focus()});
   // orders
   const sel=$('#oItem'),keep=sel.value;
   sel.innerHTML='<option value="">Choose item…</option>'+inStock.map(i=>'<option value="'+esc(i.code)+'">'+esc(i.code+' – '+i.title+(q(i)>1?' (qty '+q(i)+')':''))+'</option>').join('');if(keep)sel.value=keep;
@@ -403,17 +409,24 @@ function render(){
   if(admin){renderTeam();renderMoney();renderLots();renderTx()}
 }
 
-let paMode='put',fLast='',rp=(()=>{try{return JSON.parse(localStorage.getItem('pp_rp')||'null')||{step:'loc'}}catch(e){return {step:'loc'}}})();
+let paMode='menu',fLast='',rp=(()=>{try{return JSON.parse(localStorage.getItem('pp_rp')||'null')||{step:'loc'}}catch(e){return {step:'loc'}}})();
 const rpSave=()=>{try{localStorage.setItem('pp_rp',JSON.stringify(rp))}catch(e){}};
 const boxCount=b=>Object.values((b&&b.items)||{}).reduce((a,n)=>a+n,0);
-$$('[data-pm]').forEach(b=>b.onclick=()=>{paMode=b.dataset.pm;$$('[data-pm]').forEach(x=>x.className='btn '+(x.dataset.pm===paMode?'y':'ghost'));$('#pmPut').hidden=paMode!=='put';$('#pmFill').hidden=paMode!=='fill';$('#pmStore').hidden=paMode!=='store';$('#pmRepl').hidden=paMode!=='repl';renderPA();const f={put:'#pItem',fill:'#fItem',store:'#sBox',repl:rp.step==='box'?'#rBox':rp.step==='items'?'#rItem':'#rLoc'}[paMode];setTimeout(()=>$(f)&&$(f).focus(),50)});
+const PMN={put:'Put Away',fill:'Fill Box',store:'Store Box',repl:'Replenish'};
+function setPm(m){paMode=m;const menu=m==='menu';$('#paModes').hidden=!menu;$('#paHome').hidden=!menu;$('#paMenu').hidden=menu;$('#paTitle').innerHTML=menu?'Put Away':'<span style="opacity:.6">Put Away →</span> '+PMN[m];$('#paWaitH').hidden=$('#putList').hidden=!(menu||m==='put');['put','fill','store','repl'].forEach(k=>$('#pm'+k[0].toUpperCase()+k.slice(1)).hidden=m!==k);window.scrollTo(0,0)}
+$('#paMenu').onclick=()=>{setPm('menu');renderPA()};
+$$('[data-pm]').forEach(b=>b.onclick=()=>{setPm(b.dataset.pm);$('#pmPut').hidden=paMode!=='put';$('#pmFill').hidden=paMode!=='fill';$('#pmStore').hidden=paMode!=='store';$('#pmRepl').hidden=paMode!=='repl';renderPA();const f={put:'#pItem',fill:'#fItem',store:'#sBox',repl:rp.step==='box'?'#rBox':rp.step==='items'?'#rItem':'#rLoc'}[paMode];setTimeout(()=>$(f)&&$(f).focus(),50)});
 const enterTo=(a,b)=>{$(a).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();typeof b==='function'?b():$(b).focus()}}};
+async function takeFrom(code,L,except,n){const mv=[];const ks=Object.keys(L).filter(k=>k!==except&&L[k]>0).sort((a,b)=>(isBox(a)?1:0)-(isBox(b)?1:0));
+  for(const k of ks){if(n<=0)break;const t=Math.min(L[k],n);L[k]-=t;n-=t;mv.push(k);if(L[k]<=0)delete L[k];
+    if(isBox(k)&&boxes[k]){const b=boxes[k],its={...(b.items||{})};its[code]=(its[code]||0)-t;if(its[code]<=0)delete its[code];await (Object.keys(its).length?db.doc('boxes/'+k).set({...b,items:its,at:Date.now()}):db.doc('boxes/'+k).delete()).catch(()=>{})}}
+  return {mv,left:n}}
 async function fSave(){const c=norm($('#fItem').value),bx=norm($('#fBox').value),clr=()=>{$('#fItem').value='';$('#fBox').value='';$('#fItem').focus()};
   if(!isItem(c)){clr();return msg('#fMsg',wrong(c)+'. Scan the item sticker first.',1)}const it=item(c);if(!it){clr();return msg('#fMsg','No item with that code.',1)}
   if(!isBox(bx)){$('#fBox').value='';$('#fBox').focus();return msg('#fMsg',wrong(bx)+'. Scan the overflow box label (BX-).',1)}
-  let un=unlocOf(it),mi=it.missing||0;if(un>0)un--;else if(mi>0)mi--;else{clr();return msg('#fMsg','All of '+c+' are already put away.',1)}
-  const L=locsOf(it);L[bx]=(L[bx]||0)+1;const b=boxes[bx]||{code:bx,loc:'',items:{}};const its={...(b.items||{})};its[c]=(its[c]||0)+1;
-  try{await db.doc('boxes/'+bx).set({...b,code:bx,items:its,at:Date.now()});await saveItem({...it,locs:L,location:primaryOf(L),unloc:un,missing:mi});fLast=bx;msg('#fMsg','✓ '+short(it.title)+' into '+bx+'.');clr();renderPA()}catch(e){msg('#fMsg','Couldn\'t save. Try again.',1)}}
+  let un=unlocOf(it),mi=it.missing||0;const L=locsOf(it);let mvN='';if(un>0)un--;else if(mi>0)mi--;else{const r=await takeFrom(c,L,bx,1);if(r.left){clr();return msg('#fMsg',c+' is already in '+bx+'.',1)}mvN=' (Moved from '+r.mv.join(', ')+'.)'}
+  L[bx]=(L[bx]||0)+1;const b=boxes[bx]||{code:bx,loc:'',items:{}};const its={...(b.items||{})};its[c]=(its[c]||0)+1;
+  try{await db.doc('boxes/'+bx).set({...b,code:bx,items:its,at:Date.now()});await saveItem({...it,locs:L,location:primaryOf(L),unloc:un,missing:mi});fLast=bx;msg('#fMsg','✓ '+short(it.title)+' into '+bx+'.'+mvN);clr();renderPA()}catch(e){msg('#fMsg','Couldn\'t save. Try again.',1)}}
 async function sSave(){const bx=norm($('#sBox').value),loc=shelfNorm($('#sLoc').value),clr=()=>{$('#sBox').value='';$('#sLoc').value='';$('#sBox').focus()};
   if(!isBox(bx)){clr();return msg('#sMsg',wrong(bx)+'. Scan the overflow box label first.',1)}if(!boxes[bx]||!boxCount(boxes[bx])){clr();return msg('#sMsg',bx+' is empty. Fill it first.',1)}
   if(!isShelf(loc)||layerOf(loc)<3){$('#sLoc').value='';$('#sLoc').focus();return msg('#sMsg',(isShelf(loc)?'That\'s a pick location. Use layer 3 or above':wrong(loc))+'.',1)}
@@ -669,16 +682,23 @@ function nextCode(){let m=0;items.forEach(i=>{const n=parseInt(String(i.code).re
 async function askAccess(){const code=norm($('#joinCode')?.value);try{await db.doc('requests/'+uid).set({id:uid,at:Date.now(),code});sentReq=true;render()}catch(e){msg('#joinMsg','Couldn\'t send. Check your connection and try again.',1)}}
 
 $('#addForm').onsubmit=async e=>{e.preventDefault();if(!db)return msg('#addMsg','Still connecting… try again.',1);
-  const qty=Math.max(1,parseInt($('#aQty').value,10)||1);const it={code:nextCode(),title:$('#aTitle').value.trim(),platform:(()=>{const p=$$('.ap:checked').map(x=>x.value);return (p.length?p:['Vinted']).join(', ')})(),location:'',locs:{},unloc:qty,qty,sold:0,status:'stock',created:Date.now(),by:uid};
+  const preC=norm($('#aPre').value),pre=preC?item(preC):null;if(preC&&!pre)return msg('#addMsg','No item with code '+preC+'. Check the sticker.',1);
+  const plat=(()=>{const p=$$('.ap:checked').map(x=>x.value);return (p.length?p:['Vinted']).join(', ')})();
+  const qty=pre?Math.max(1,pre.qty||1):Math.max(1,parseInt($('#aQty').value,10)||1);const it=pre?{...pre,title:$('#aTitle').value.trim(),platform:plat,unlisted:false,created:pre.unlisted?Date.now():pre.created,locs:{},location:'',unloc:Math.max(0,q(pre)),missing:0}:{code:nextCode(),title:$('#aTitle').value.trim(),platform:plat,location:'',locs:{},unloc:qty,qty,sold:0,status:'stock',created:Date.now(),by:uid};
+  if(pre){const k=items.findIndex(x=>x.code===it.code);if(k>=0)items[k]=it;for(const bx of Object.keys(locsOf(pre)).filter(isBox)){const b=boxes[bx];if(b&&b.items&&b.items[it.code]){const its={...b.items};delete its[it.code];await (Object.keys(its).length?db.doc('boxes/'+bx).set({...b,items:its,at:Date.now()}):db.doc('boxes/'+bx).delete()).catch(()=>{})}}}
   await saveItem(it);if(!items.some(x=>x.code===it.code))items.push(it);
   if(admin){const m=$('#cMode').value,amt=+$('#aCost').value||0;let rec=null;
     if(m==='each'&&amt)rec=$('#cTot').checked&&qty>1?{cost:Math.round(amt/qty*100)/100,lotTotal:amt}:{cost:amt};
     else if(m==='free')rec={free:true};else if(m==='lot')rec=$('#lotPick').value?{lot:$('#lotPick').value}:{lotPending:true};
     const lp=+$('#aList').value||0;if(lp)rec={...(rec||{}),listed:lp};
-    if(rec)await db.doc('finance/'+it.code).set(rec).catch(()=>{});if(m==='each'&&amt&&$('#cOwn').checked){const tot=$('#cTot').checked&&qty>1?amt:amt*qty;await db.doc('finance/mv_'+Date.now()).set({type:'move',kind:'in',amount:Math.round(tot*100)/100,date:ymd(new Date()),note:'Stock bought personally: '+it.code,at:Date.now()}).catch(()=>{})}}
+    if(rec)await db.doc('finance/'+it.code).set(pre?{...(fin[it.code]||{}),...rec}:rec).catch(()=>{});if(m==='each'&&amt&&$('#cOwn').checked){const tot=$('#cTot').checked&&qty>1?amt:amt*qty;await db.doc('finance/mv_'+Date.now()).set({type:'move',kind:'in',amount:Math.round(tot*100)/100,date:ymd(new Date()),note:'Stock bought personally: '+it.code,at:Date.now()}).catch(()=>{})}}
+  if(pre){$('#addMsg').innerHTML='<div class="msg"></div>';$('#addMsg .msg').textContent='✓ '+it.code+' updated. It\'s now in Waiting To Be Put Away – put it back in a pick box or overflow. Add "Ref: '+it.code+'" to your listing.';$('#aPre').value='';preUI();$('#aTitle').value='';$('#aCost').value='';$('#aList').value='';costUI();render();return}
   $('#addMsg').innerHTML='<div class="msg"></div><button class="btn y full" id="stk" type="button">Download sticker</button>';
   $('#addMsg .msg').textContent='✓ Saved as '+it.code+'. Add "Ref: '+it.code+'" to your listing.';
   $('#stk').onclick=()=>itemPdf(it,'#addMsg');$('#aTitle').value='';$('#aCost').value='';$('#aList').value='';$('#aQty').value=1;$('#cTot').checked=false;costUI();render()};
+function preUI(){const c=norm($('#aPre').value),it=c?item(c):null,n=$('#aPreNote');$('#aQty').disabled=!!c;if(c)$('#aQty').value=1;
+  if(!c){n.textContent='Scan a sticker to add details to an item already put away.';n.style.color=''}else if(!it){n.textContent='No item with that code.';n.style.color='var(--red,#e5484d)'}else{const L=Object.keys(locsOf(it));n.textContent='✓ Found '+c+(it.unlisted?'':' ('+it.title+')')+'. '+(L.length?'Was at '+L.join(', ')+'.':'Not put away yet.')+' Paste the full title and price, then Save. It will then need putting away again.';n.style.color='';if(!it.unlisted&&!$('#aTitle').value)$('#aTitle').value=it.title;if(fin[c]&&fin[c].listed&&!$('#aList').value)$('#aList').value=fin[c].listed}}
+$('#aPre').oninput=preUI;$('#aPre').onchange=preUI;
 $('#sFind').oninput=render;
 $$('#sFilt [data-f]').forEach(b=>b.onclick=()=>{sf=b.dataset.f;rmArm=null;render()});
 
@@ -690,7 +710,9 @@ $('#putBtn').onclick=async()=>{const ic=norm($('#pItem').value),loc=shelfNorm($(
   if(from){if(from===loc)return msg('#putMsg','Scan the pick box on layer 1 or 2, not the overflow box.',1);const n=Math.min(n0,L[from]||0);if(!n)return msg('#putMsg','Nothing left at '+from+'.',1);L[from]-=n;if(L[from]<=0)delete L[from];L[loc]=(L[loc]||0)+n;
     await saveItem({...it,locs:L,location:primaryOf(L)});msg('#putMsg','✓ Moved '+n+' × '+it.title+' from '+from+' to '+loc+'.')}
   else{const n=n0;L[loc]=(L[loc]||0)+n;let mi=it.missing||0,un=unlocOf(it);const fm=Math.min(mi,n);mi-=fm;let r=n-fm;const tu=Math.min(un,r);un-=tu;r-=tu;let fromOv=0;if(r>0&&layerOf(loc)<=2){for(const k of overOf({...it,locs:L}).filter(k=>!isBox(k))){if(r<=0)break;const t=Math.min(L[k],r);L[k]-=t;r-=t;fromOv+=t;if(L[k]<=0)delete L[k]}}
-    await saveItem({...it,locs:L,location:primaryOf(L),unloc:un,missing:mi});msg('#putMsg','✓ '+n+' × '+it.title+' is now at '+loc+'.'+(fm?' (Found '+fm+' missing.)':'')+(fromOv?' ('+fromOv+' taken from overflow.)':''))}
+    let mv=[];if(r>0){const t=await takeFrom(it.code,L,loc,r);mv=t.mv;r=t.left}
+    if(r>0){L[loc]-=r;if(L[loc]<=0)delete L[loc];if(r===n){$('#pItem').value='';$('#pLoc').value='';$('#pItem').focus();return msg('#putMsg','✓ '+it.code+' is already at '+loc+'. Nothing changed.')}}
+    await saveItem({...it,locs:L,location:primaryOf(L),unloc:un,missing:mi});msg('#putMsg','✓ '+n+' × '+it.title+' is now at '+loc+'.'+(fm?' (Found '+fm+' missing.)':'')+(fromOv?' ('+fromOv+' taken from overflow.)':'')+(mv.length?' (Moved from '+mv.join(', ')+'.)':''))}
   $('#pItem').value='';$('#pLoc').value='';$('#pQty').value=1;$('#pFrom').value='';$('#pItem').focus()};
 $('#pItem').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const c=norm($('#pItem').value);if(!isItem(c)){$('#pItem').value='';msg('#putMsg',wrong(c)+'. Scan the item sticker first (starts with PP-).',1);return}$('#putMsg').innerHTML='';$('#pLoc').value='';$('#pLoc').focus()}};
 $('#pLoc').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#putBtn').click()}};
@@ -748,7 +770,7 @@ $('#pcScan').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();packScan()}};
 let scanTarget=null;
 $$('[data-scan]').forEach(b=>b.onclick=()=>{scanTarget=b.dataset.scan;$('#camFile').value='';$('#camFile').click()});
 $('#camFile').onchange=async()=>{const f=$('#camFile').files[0];if(!f||!window.Html5Qrcode)return;
-  try{const r=await new Html5Qrcode('reader').scanFile(f,false);$('#'+scanTarget).value=r;if(scanTarget==='pkScan')pickScan();else if(scanTarget==='pItem')$('#pLoc').focus()}
+  try{const r=await new Html5Qrcode('reader').scanFile(f,false);$('#'+scanTarget).value=r;if(scanTarget==='pkScan')pickScan();else if(scanTarget==='pItem')$('#pLoc').focus();else if(scanTarget==='aPre')preUI()}
   catch(e){msg(scanTarget==='pkScan'?'#pkMsg':'#putMsg','Couldn\'t read the barcode. Try again closer, in good light.',1)}};
 
 // ---- labels ----
@@ -757,12 +779,17 @@ async function savePdf(d,name,where,note){if(!dl)return msg(where,'Downloads are
   try{await dl.save({filename:name,data:d.output('arraybuffer')});msg(where,'✓ Saved '+name+(note===undefined?'. Print on 50×25mm labels.':note))}catch(e){msg(where,e&&e.code==='declined'?'Download cancelled.':'Couldn\'t save the file.',1)}}
 function newDoc(){const {jsPDF}=window.jspdf;return new jsPDF({orientation:'landscape',unit:'mm',format:[25,50]})}
 function itemPdf(i,where){if(!window.jspdf||!i)return;const d=newDoc();d.addImage(bc(i.code),'PNG',3,2,44,11);d.setFont('helvetica','bold');d.setFontSize(10);d.text(i.code,25,18,{align:'center'});d.setFont('helvetica','normal');d.setFontSize(6);d.text(i.title.slice(0,40),25,22,{align:'center'});savePdf(d,i.code+'-sticker.pdf',where)}
-$('#lType').onchange=()=>{const t=$('#lType').value;$('#railF').hidden=t!=='rail';$('#shelfF').hidden=t!=='shelf';$('#boxF').hidden=t!=='box';$('#rngWrap').hidden=t==='box'};
+$('#lType').onchange=()=>{const t=$('#lType').value;$('#railF').hidden=t!=='rail';$('#shelfF').hidden=t!=='shelf';$('#boxF').hidden=t!=='box';$('#itemF').hidden=t!=='item';$('#rngWrap').hidden=t==='box'||t==='item';$('#itNext').textContent=nextCode()};
 $('#rng').onchange=()=>{$('#one').hidden=$('#rng').checked;$('#secOne').hidden=$('#rng').checked;$('#rOne').hidden=$('#rng').checked;$('#rMany').hidden=!$('#rng').checked;$('#many').hidden=!$('#rng').checked};
 function range(a,b){const ma=norm(a).match(/^(.*?)(\d+)$/),mb=norm(b).match(/^(.*?)(\d+)$/);if(!ma||!mb||ma[1]!==mb[1])return null;
   const s=+ma[2],e=+mb[2],w=ma[2].length;if(e<s||e-s>499)return null;const out=[];for(let k=s;k<=e;k++)out.push(ma[1]+String(k).padStart(w,'0'));return out}
 $('#lSide').innerHTML=Array.from({length:52},(_,i)=>{const c=String.fromCharCode(65+Math.floor(i/26))+String.fromCharCode(65+i%26);return '<option value="'+c+'">'+c+' – Aisle '+(Math.floor(i/2)+1)+(i%2?' right side':' left side')+'</option>'}).join('');
-$('#shelfPdf').onclick=()=>{let codes=[];const p2=v=>String(v).padStart(2,'0'),ok=v=>v>=1&&v<=99,n=s=>parseInt($(s).value,10),side=$('#lSide').value;
+$('#shelfPdf').onclick=async()=>{let codes=[];const p2=v=>String(v).padStart(2,'0'),ok=v=>v>=1&&v<=99,n=s=>parseInt($(s).value,10),side=$('#lSide').value;
+  if($('#lType').value==='item'){const k=parseInt($('#itN').value,10);if(!(k>=1&&k<=200))return msg('#shelfMsg','Type how many labels (1 to 200).',1);if(!db)return msg('#shelfMsg','Still connecting… try again.',1);
+    const n0=parseInt(nextCode().replace(/\D/g,''),10),now=Date.now(),its=[];for(let j=0;j<k;j++)its.push({code:'PP-'+String(n0+j).padStart(4,'0'),title:'Not Listed Yet',unlisted:true,platform:'',location:'',locs:{},unloc:1,qty:1,sold:0,status:'stock',created:now+j,by:uid});
+    try{for(const it of its){await saveItem(it);if(!items.some(x=>x.code===it.code))items.push(it)}}catch(e){return msg('#shelfMsg','Could not save the codes. Try again.',1)}
+    const d=newDoc();its.forEach((it,n)=>{if(n)d.addPage([25,50],'landscape');d.addImage(bc(it.code),'PNG',3,2,44,12);d.setFont('helvetica','bold');d.setFontSize(14);d.text(it.code,25,21,{align:'center'})});
+    $('#itNext').textContent=nextCode();render();return savePdf(d,'item-labels-'+its[0].code+'-to-'+its[its.length-1].code+'.pdf','#shelfMsg')}
   if($('#lType').value==='box'){const a=parseInt($('#bxF').value,10),b=parseInt($('#bxT').value,10)||a;if(!(a>=1&&b>=a&&b<=9999))return msg('#shelfMsg','Type the box numbers, e.g. From 1 To 20.',1);for(let k=a;k<=b;k++)codes.push('BX-'+String(k).padStart(4,'0'))}
   else if($('#lType').value==='rail'){if($('#rng').checked){const rf=n('#rRF'),rt=n('#rRT'),sf=n('#rSF'),st=n('#rST');if(![rf,rt,sf,st].every(ok)||rt<rf||st<sf)return msg('#shelfMsg','Check the numbers: 1 to 99, and each "To" must be the same or bigger than its "From".',1);for(let r=rf;r<=rt;r++)for(let s=sf;s<=st;s++)codes.push('RL-'+p2(r)+'-'+p2(s))}else{const r=n('#rR'),s=n('#rS');if(!ok(r)||!ok(s))return msg('#shelfMsg','Type the rail and section numbers (1 to 99).',1);codes=['RL-'+p2(r)+'-'+p2(s)]}}
   else if($('#rng').checked){const sf=n('#lSecF'),st=n('#lSecT'),pf=n('#lPosF'),pt=n('#lPosT'),lf=n('#lLayF'),lt=n('#lLayT');if(![sf,st,pf,pt,lf,lt].every(ok)||st<sf||pt<pf||lt<lf)return msg('#shelfMsg','Check the numbers: 1 to 99, and each "To" must be the same or bigger than its "From".',1);for(let s=sf;s<=st;s++)for(let l=lf;l<=lt;l++)for(let p=pf;p<=pt;p++)codes.push(side+'-'+p2(s)+'-'+p2(p)+'-'+p2(l))}
