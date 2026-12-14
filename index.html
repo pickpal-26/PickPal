@@ -166,7 +166,7 @@ textarea{min-height:110px}
 <div class="scan"><input id="pItem" placeholder="PP-0001" autocomplete="off"><button class="cam" type="button" data-scan="pItem" aria-label="Scan item with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div>
 <label for="pLoc">Shelf Or Rail Code (e.g. AA-01-02-03 or RL-01-02)</label>
 <div class="scan"><input id="pLoc" placeholder="AA-01-02-03" autocomplete="off"><button class="cam" type="button" data-scan="pLoc" aria-label="Scan shelf with camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg></button></div>
-<input type="hidden" id="pQty" value="1"><p class="small" style="margin:6px 0 0">One scan = one item. The box stays selected, so keep scanning items into it. Scan a different box label to switch boxes.</p><input type="hidden" id="pFrom"><div id="pFromNote"></div>
+<input type="hidden" id="pQty" value="1"><p class="small" style="margin:6px 0 0">One item at a time: scan the item, then scan its box.</p><input type="hidden" id="pFrom"><div id="pFromNote"></div>
 <button class="btn y full" id="putBtn">Save location</button>
 <div id="putMsg"></div>
 </div>
@@ -638,8 +638,8 @@ $('#putBtn').onclick=async()=>{const ic=norm($('#pItem').value),loc=shelfNorm($(
     await saveItem({...it,locs:L,location:primaryOf(L)});msg('#putMsg','✓ Moved '+n+' × '+it.title+' from '+from+' to '+loc+'.')}
   else{const n=n0;L[loc]=(L[loc]||0)+n;let mi=it.missing||0,un=unlocOf(it);const fm=Math.min(mi,n);mi-=fm;let r=n-fm;const tu=Math.min(un,r);un-=tu;r-=tu;let fromOv=0;if(r>0&&layerOf(loc)<=2){for(const k of overOf({...it,locs:L})){if(r<=0)break;const t=Math.min(L[k],r);L[k]-=t;r-=t;fromOv+=t;if(L[k]<=0)delete L[k]}}
     await saveItem({...it,locs:L,location:primaryOf(L),unloc:un,missing:mi});msg('#putMsg','✓ '+n+' × '+it.title+' is now at '+loc+'.'+(fm?' (Found '+fm+' missing.)':'')+(fromOv?' ('+fromOv+' taken from overflow.)':''))}
-  $('#pItem').value='';$('#pQty').value=1;$('#pFrom').value='';$('#pItem').focus()};
-$('#pItem').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const c=norm($('#pItem').value),sh=shelfNorm($('#pItem').value);if(isShelf(sh)){$('#pLoc').value=sh;$('#pItem').value='';$('#pFromNote').innerHTML='';return msg('#putMsg','Box set to '+sh+'. Now scan each item.')}if(!isItem(c)){$('#pItem').value='';msg('#putMsg',wrong(c)+'. Scan the item sticker (starts with PP-).',1);return}if(isShelf(shelfNorm($('#pLoc').value)))$('#putBtn').click();else{$('#putMsg').innerHTML='';$('#pLoc').focus()}}};
+  $('#pItem').value='';$('#pLoc').value='';$('#pQty').value=1;$('#pFrom').value='';$('#pItem').focus()};
+$('#pItem').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const c=norm($('#pItem').value);if(!isItem(c)){$('#pItem').value='';msg('#putMsg',wrong(c)+'. Scan the item sticker first (starts with PP-).',1);return}$('#putMsg').innerHTML='';$('#pLoc').value='';$('#pLoc').focus()}};
 $('#pLoc').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#putBtn').click()}};
 
 $('#oRead').onclick=()=>{const t=$('#oPaste').value;if(!t.trim())return msg('#ordMsg','Paste the email first.',1);
